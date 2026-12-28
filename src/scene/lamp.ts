@@ -1,6 +1,7 @@
 import { CylinderGeometry, Group, Mesh, SphereGeometry, Vector3 } from "three";
 import type { SceneMaterials } from "./materials";
-import { latheGeometry, SHAPE_MODELS, type ShapeId } from "./shapes";
+import { latheGeometry } from "./lathe";
+import { SHAPE_MODELS, shapeSize, type ShapeId } from "./shapes";
 
 export type Lamp = {
   group: Group;
@@ -52,10 +53,7 @@ export function createLamp(shape: ShapeId, materials: SceneMaterials): Lamp {
   return {
     group,
     bulbHeight: model.bulbHeight,
-    size: {
-      height: Math.max(...model.shade.map(([, height]) => height)),
-      radius: Math.max(...model.shade.map(([radius]) => radius)),
-    },
+    size: shapeSize(shape),
     hintAnchor() {
       group.updateWorldMatrix(true, true);
       if (cord) return cord.localToWorld(new Vector3(0, BEAD_DROP, 0));

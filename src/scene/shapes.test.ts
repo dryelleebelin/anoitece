@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { latheGeometry, SHAPE_MODELS } from "./shapes";
+import { latheGeometry } from "./lathe";
+import { SHAPE_MODELS } from "./shapes";
 
 /** Raio da cúpula em uma altura, pelo ponto mais próximo da superfície. */
 function shadeRadiusAt(shape: keyof typeof SHAPE_MODELS, height: number): number {

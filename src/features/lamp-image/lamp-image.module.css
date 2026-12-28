@@ -1,0 +1,76 @@
+/* As contas repetem as de src/scene/framing.ts: a imagem e a cena têm de coincidir. */
+.frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+.filters {
+  position: absolute;
+}
+
+.layer,
+.lit {
+  position: absolute;
+  inset: 0;
+}
+
+.layer[data-entering="true"]:has(img[data-loaded="true"]) {
+  animation: enter 0.6s both;
+}
+
+.layer[data-entering="true"]:not(:has(img[data-loaded="true"])) {
+  opacity: 0;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+  }
+}
+
+.lit {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.lit[data-visible="true"] {
+  opacity: 1;
+}
+
+.layer img {
+  --unit: calc(100cqh / var(--wide-units));
+  --lamp: calc(
+    50cqw + min(var(--lamp-limit) * var(--unit), var(--lamp-ratio) * 100cqw / var(--wide-units))
+  );
+  position: absolute;
+  top: 0;
+  left: calc(var(--lamp) - var(--sala-left) * var(--unit));
+  width: calc(var(--sala-width) * var(--unit));
+  height: 100cqh;
+  max-width: none;
+}
+
+/* Em tela estreita, a moldura é a própria faixa livre entre o texto e os controles. */
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+  .frame {
+    position: relative;
+    inset: auto;
+    grid-area: 3 / 1;
+    margin-inline: calc(-1 * var(--gutter));
+    overflow: visible;
+  }
+
+  .layer img {
+    --unit: min(
+      100cqh / var(--tall),
+      100cqw / var(--diameter),
+      max(100svh, 620px) / var(--narrow-units)
+    );
+    top: calc(50cqh + (var(--tall) / 2 - var(--base-room) - var(--retrato-above)) * var(--unit));
+    left: calc(50cqw - var(--retrato-width) / 2 * var(--unit));
+    width: calc(var(--retrato-width) * var(--unit));
+    height: calc(var(--retrato-height) * var(--unit));
+  }
+}

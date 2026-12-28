@@ -4,13 +4,13 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { Catalog } from "@/domain/catalog/types";
 import { type Combination, combinationQuery, LIGHT_RANGE } from "@/domain/combination/combination";
 import { formatPrice } from "@/domain/money/format";
+import { NARROW_QUERY } from "@/features/lamp-image/files";
+import { LampImage } from "@/features/lamp-image/lamp-image";
 import { Hint, type HintHandle } from "./hint";
 import styles from "./room.module.css";
 import { useLampScene } from "./use-lamp-scene";
 import { useMediaQuery } from "./use-media-query";
 
-/** Mesma condição do CSS em que a peça fica centralizada, acima dos controles. */
-const NARROW = "(max-width: 820px), (max-aspect-ratio: 1/1)";
 const URL_DELAY = 200;
 
 type RoomProps = { catalog: Catalog; initial: Combination };
@@ -23,7 +23,7 @@ export function Room({ catalog, initial }: RoomProps) {
   const introRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HintHandle>(null);
-  const narrow = useMediaQuery(NARROW);
+  const narrow = useMediaQuery(NARROW_QUERY);
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const shape = catalog.shapes.find(({ id }) => id === combination.shape);
@@ -47,7 +47,7 @@ export function Room({ catalog, initial }: RoomProps) {
         const canvas = canvasRef.current?.getBoundingClientRect();
         const intro = introRef.current?.getBoundingClientRect();
         const controls = controlsRef.current?.getBoundingClientRect();
-        if (!window.matchMedia(NARROW).matches || !canvas || !intro || !controls) return null;
+        if (!window.matchMedia(NARROW_QUERY).matches || !canvas || !intro || !controls) return null;
         return { top: intro.bottom - canvas.top, bottom: controls.top - canvas.top };
       },
     },
@@ -67,10 +67,13 @@ export function Room({ catalog, initial }: RoomProps) {
 
   return (
     <section className={styles.room} data-lit={lit} style={theme} aria-label="Sala">
+      <LampImage shape={shape.id} glaze={glaze.id} lit={lit} kelvin={combination.kelvin} />
       <canvas
         ref={canvasRef}
         className={styles.canvas}
         data-ready={ready}
+        // Com a cena aberta, quem reconhece o toque na peça é ela.
+        onClick={ready ? undefined : () => switchLight(!lit)}
         role="img"
         aria-label={`Luminária ${shape.name} em esmalte ${glaze.name.toLowerCase()} sobre uma mesa, ${lit ? "acesa" : "apagada"}`}
       />

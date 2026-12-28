@@ -11,6 +11,7 @@ Loja fictícia de luminárias em que acender a peça faz anoitecer no site intei
 - `npm run test:coverage`: testes de unidade, com mínimo de 90% de linhas em `src/domain`
 - `npm run build` e depois `npm run test:e2e`: testes no navegador, contra o build de produção
 - `npm run compare:light [largura] [altura]`: compara a cena com o protótipo e grava os pares em `test-results/luz`
+- `npm run images`: refaz as imagens prontas em `public/images`. Rode depois de mudar a cena, as formas ou os esmaltes
 - Documentação da versão instalada do Next.js: `node_modules/next/dist/docs/`
 
 ## Como trabalhar
