@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { parseCombination } from "@/domain/combination/combination";
 import { productDescription, productTitle } from "@/features/product/metadata";
 import { Showroom } from "@/features/showroom/showroom";
+import { loadVisitorCart } from "@/server/cart/session";
 import { getCatalog } from "@/server/catalog/catalog";
 
 type Props = PageProps<"/luminaria/[forma]">;
@@ -30,5 +31,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params, searchParams }: Props) {
   const { catalog, shape } = await findShape(params);
   const initial = parseCombination({ ...(await searchParams), forma: shape.id }, catalog);
-  return <Showroom catalog={catalog} initial={initial} page="product" />;
+  return (
+    <Showroom
+      catalog={catalog}
+      initial={initial}
+      initialCart={await loadVisitorCart()}
+      page="product"
+    />
+  );
 }

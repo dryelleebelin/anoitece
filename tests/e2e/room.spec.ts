@@ -27,11 +27,13 @@ test("as 12 combinações acendem e apagam", async ({ page }) => {
   }
 });
 
-test("funciona só com o teclado, em ordem lógica", async ({ page, browserName }) => {
+test("funciona só com o teclado, em ordem lógica", async ({ page, browserName, isMobile }) => {
   test.skip(browserName === "webkit", "O Safari só foca botões com a opção de acesso do sistema");
   await page.goto("/");
   const focused = page.locator(":focus");
-  const expected = ["Coleção", "Oficina", "Cogumelo", "Sino", "Lua", ...glazes];
+  // No celular, a página rola até a coleção e a oficina: o menu guarda só a sacola.
+  const sections = isMobile ? [] : ["Coleção", "Oficina"];
+  const expected = [...sections, "Sacola 0", "Cogumelo", "Sino", "Lua", ...glazes];
   for (const name of expected) {
     await page.keyboard.press("Tab");
     await expect(focused).toHaveAccessibleName(name);

@@ -23,7 +23,7 @@
 }
 
 .name {
-  font: 400 clamp(70px, 17vw, 280px) / 0.8 var(--font-display);
+  font: 400 clamp(52px, 17vw, 280px) / 0.8 var(--font-display);
   letter-spacing: -0.05em;
 }
 

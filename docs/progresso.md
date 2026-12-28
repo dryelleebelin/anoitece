@@ -2,7 +2,7 @@
 
 Atualize este arquivo ao fim de cada etapa. Só marque um item depois de rodar a verificação, e anote a prova ao lado (comando, número ou captura).
 
-**Situação atual:** etapa 5 concluída em 28/12/2026. Próxima: etapa 6.
+**Situação atual:** etapa 6 concluída em 28/12/2026. Próxima: etapa 7.
 
 ## Etapas
 
@@ -88,13 +88,13 @@ Esquema, migrações, dados iniciais, coleção, oficina e página da peça.
 
 Sacola guardada no servidor, com quantidade.
 
-- [ ] Commit: `feat: guarda sacola no servidor`
-- [ ] Commit: `feat: cria sacola lateral com quantidade`
-- [ ] Commit: `test: impede preço alterado pelo navegador`
-- [ ] Portão: Tipos, lint, testes e build sem erro
-- [ ] Portão: Comparação visual com `referencia/`
-- [ ] Portão: Commits feitos e branch unida à `main` com `--no-ff`
-- [ ] Portão: Este arquivo atualizado
+- [x] Commit: `feat: guarda sacola no servidor`
+- [x] Commit: `feat: cria sacola lateral com quantidade`
+- [x] Commit: `test: impede preço alterado pelo navegador`
+- [x] Portão: tipos, lint, 82 testes de unidade, 16 com banco, build e 184 testes no navegador, em Chromium, Firefox e WebKit
+- [x] Portão: Comparação visual com `referencia/`
+- [x] Portão: Commits feitos e branch unida à `main` com `--no-ff`
+- [x] Portão: Este arquivo atualizado
 
 ### 7. Pagamento e pedido
 
@@ -140,7 +140,7 @@ Já listados na especificação:
 - [x] Dica "Puxe a cordinha" cortada em 1280 px: termina em 1294 px (etapa 3)
 - [x] Dica própria para a Lua, que não tem cordinha (etapa 3)
 - [x] Fotos da coleção geradas a cada visita (etapa 4)
-- [ ] Sacola some ao recarregar e não tem quantidade (etapa 6)
+- [x] Sacola some ao recarregar e não tem quantidade (etapa 6)
 
 Encontrados ao testar em 28/12/2026:
 
@@ -150,7 +150,7 @@ Encontrados ao testar em 28/12/2026:
 - [x] Em 390 px, a borda da mesa passa por trás do rótulo da luz (corrigido na etapa 2: a mesa desce até o fim da tela)
 - [x] O título "Passe a mão e elas acendem" não descreve o gesto em tela de toque (etapa 5)
 - [x] O desenho técnico não está em escala: a largura e a altura do Cogumelo usam proporções diferentes, 19,2 e 20,9 cm por unidade (etapa 5)
-- [ ] A sacola vazia mostra "Total R$ 0" (etapa 6)
+- [x] A sacola vazia mostra "Total R$ 0" (etapa 6)
 
 ## Limites conhecidos
 
