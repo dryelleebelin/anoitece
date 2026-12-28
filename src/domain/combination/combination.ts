@@ -24,14 +24,28 @@ export function normalizeKelvin(value: number): number {
   return Math.min(LIGHT_RANGE.max, Math.max(LIGHT_RANGE.min, stepped));
 }
 
+/** O que foi pedido, senão o inicial, senão o primeiro que existir. */
+function choose<Id extends string>(
+  options: readonly { id: Id }[],
+  wanted: string | undefined,
+  initial: Id,
+): Id {
+  const found =
+    options.find(({ id }) => id === wanted) ??
+    options.find(({ id }) => id === initial) ??
+    options[0];
+  if (!found) throw new Error("Catálogo vazio");
+  return found.id;
+}
+
 /** Lê a combinação do endereço. O que não existe no catálogo volta ao valor inicial. */
 export function parseCombination(query: Record<string, QueryValue>, catalog: Catalog): Combination {
-  const shape = catalog.shapes.find(({ id }) => id === first(query.forma));
-  const glaze = catalog.glazes.find(({ id }) => id === first(query.esmalte));
+  const shape = choose(catalog.shapes, first(query.forma), DEFAULT_COMBINATION.shape);
+  const glaze = choose(catalog.glazes, first(query.esmalte), DEFAULT_COMBINATION.glaze);
   const kelvin = first(query.luz);
   return {
-    shape: shape?.id ?? DEFAULT_COMBINATION.shape,
-    glaze: glaze?.id ?? DEFAULT_COMBINATION.glaze,
+    shape,
+    glaze,
     kelvin: normalizeKelvin(kelvin ? Number(kelvin) : NaN),
   };
 }

@@ -9,6 +9,9 @@ Loja fictícia de luminárias em que acender a peça faz anoitecer no site intei
 - `npm run dev`: servidor de desenvolvimento
 - `npm run typecheck`, `npm run lint`, `npm run format:check`: verificações estáticas
 - `npm run test:coverage`: testes de unidade, com mínimo de 90% de linhas em `src/domain`
+- `docker compose up -d --wait` e `npm run db:setup`: banco local com migrações e catálogo. Precisa do `.env.local`, com os nomes de `.env.example`
+- `npm run test:db`: testes contra o PostgreSQL de `TEST_DATABASE_URL`, que é recriado a cada execução
+- `npm run db:generate -- --name nome`: gera a migração depois de mudar `src/server/db/schema.ts`
 - `npm run build` e depois `npm run test:e2e`: testes no navegador, contra o build de produção
 - `npm run compare:light [largura] [altura]`: compara a cena com o protótipo e grava os pares em `test-results/luz`
 - `npm run images`: refaz as imagens prontas em `public/images`. Rode depois de mudar a cena, as formas ou os esmaltes

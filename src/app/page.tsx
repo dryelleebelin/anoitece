@@ -1,10 +1,10 @@
 import { parseCombination } from "@/domain/combination/combination";
 import { Room } from "@/features/room/room";
-import { seedCatalog } from "@/server/catalog/seed";
+import { getCatalog } from "@/server/catalog/catalog";
 import styles from "./page.module.css";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const catalog = seedCatalog;
+  const catalog = await getCatalog();
   const initial = parseCombination(await searchParams, catalog);
 
   return (

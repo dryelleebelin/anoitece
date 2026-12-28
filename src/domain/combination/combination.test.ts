@@ -31,6 +31,15 @@ describe("parseCombination", () => {
     expect(parse(`luz=${luz}`).kelvin).toBe(kelvin);
   });
 
+  it("se a peça inicial sair do catálogo, abre na primeira disponível", () => {
+    const catalog = { ...seedCatalog, shapes: seedCatalog.shapes.slice(1) };
+    expect(parseCombination({}, catalog).shape).toBe("sino");
+  });
+
+  it("sem nenhuma peça no catálogo, avisa em vez de abrir uma sala vazia", () => {
+    expect(() => parseCombination({}, { ...seedCatalog, shapes: [] })).toThrow("Catálogo vazio");
+  });
+
   it("com parâmetro repetido, usa o primeiro", () => {
     expect(parseCombination({ esmalte: ["anil", "leite"] }, seedCatalog).glaze).toBe("anil");
   });
