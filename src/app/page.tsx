@@ -1,11 +1,20 @@
+import { parseCombination } from "@/domain/combination/combination";
+import { Room } from "@/features/room/room";
+import { seedCatalog } from "@/server/catalog/seed";
 import styles from "./page.module.css";
 
-export default function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const catalog = seedCatalog;
+  const initial = parseCombination(await searchParams, catalog);
+
   return (
-    <main className={styles.intro}>
-      <h1>Anoitece</h1>
-      <p>Luminárias de cerâmica para acender antes de comprar.</p>
-      <p>Marca fictícia, criada como estudo. Nenhum pagamento é real.</p>
-    </main>
+    <>
+      <main>
+        <Room catalog={catalog} initial={initial} />
+      </main>
+      <footer className={styles.footer}>
+        <p>Marca fictícia, criada como estudo. Nenhum pagamento é real.</p>
+      </footer>
+    </>
   );
 }

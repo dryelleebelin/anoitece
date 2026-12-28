@@ -1,0 +1,56 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test as base, expect, type Page } from "@playwright/test";
+
+// Diagnóstico de desempenho do Firefox sobre texturas internas do Three.js.
+const FIREFOX_TEXTURE_NOTICE =
+  /WebGL warning: .* is incurring lazy initialization|After reporting 32, no further warnings/;
+
+// O Next.js repõe as tags de pré-carga quando o endereço muda. As fontes já estão em uso.
+const FIREFOX_FONT_NOTICE = /\.woff2” preloaded with link preload was not used/;
+
+type Options = {
+  /** Os testes de interface rodam sem WebGL, que a loja precisa suportar. */
+  webgl: boolean;
+  cleanConsole: void;
+};
+
+/** Todo teste falha se a página escrever erro ou aviso no console. */
+export const test = base.extend<Options>({
+  webgl: [false, { option: true }],
+  cleanConsole: [
+    async ({ page, webgl }, use) => {
+      const problems: string[] = [];
+      page.on("console", (message) => {
+        if (!["error", "warning"].includes(message.type())) return;
+        if (webgl && FIREFOX_TEXTURE_NOTICE.test(message.text())) return;
+        if (FIREFOX_FONT_NOTICE.test(message.text())) return;
+        problems.push(message.text());
+      });
+      page.on("pageerror", (error) => problems.push(error.message));
+      if (!webgl) {
+        await page.addInitScript(() => {
+          const original = HTMLCanvasElement.prototype.getContext;
+          Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+            value(this: HTMLCanvasElement, type: string, options?: unknown) {
+              return type === "webgl2" ? null : Reflect.apply(original, this, [type, options]);
+            },
+          });
+        });
+      }
+      await use();
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+export async function expectAccessible(page: Page) {
+  // A transição de cor faria o axe medir um contraste que dura meio segundo.
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
+  );
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+}

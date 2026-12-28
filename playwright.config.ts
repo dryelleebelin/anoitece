@@ -3,7 +3,13 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
 const sceneURL = "http://127.0.0.1:3101/scripts/scene-page/index.html";
-const gpu = { args: ["--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] };
+// O Chromium completo, e não a versão reduzida, para o WebGL usar a placa de vídeo.
+const chromiumWithGpu = {
+  channel: "chromium",
+  launchOptions: {
+    args: ["--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"],
+  },
+};
 
 export default defineConfig({
   testDir: "tests",
@@ -20,15 +26,22 @@ export default defineConfig({
       timeout: 90_000,
       use: {
         ...devices["Desktop Chrome"],
-        channel: "chromium",
-        launchOptions: gpu,
+        ...chromiumWithGpu,
         baseURL: sceneURL,
       },
     },
-    { name: "chromium", testDir: "tests/e2e", use: devices["Desktop Chrome"] },
+    {
+      name: "chromium",
+      testDir: "tests/e2e",
+      use: { ...devices["Desktop Chrome"], ...chromiumWithGpu },
+    },
     { name: "firefox", testDir: "tests/e2e", use: devices["Desktop Firefox"] },
     { name: "webkit", testDir: "tests/e2e", use: devices["Desktop Safari"] },
-    { name: "chromium-celular", testDir: "tests/e2e", use: devices["Pixel 7"] },
+    {
+      name: "chromium-celular",
+      testDir: "tests/e2e",
+      use: { ...devices["Pixel 7"], ...chromiumWithGpu },
+    },
     { name: "webkit-celular", testDir: "tests/e2e", use: devices["iPhone 14"] },
   ],
   webServer: [
