@@ -48,6 +48,43 @@ test("endereço inválido abre a combinação inicial", async ({ page }) => {
   await expect(page.getByLabel(/^Luz/)).toHaveValue("2700");
 });
 
+for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {
+  test(`em ${width} px nada passa da tela nem é cortado`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "As larguras já são cobertas nos perfis de computador");
+    await page.setViewportSize({ width, height: width < 800 ? 740 : 800 });
+    await page.goto("/");
+    for (const { name } of shapes) {
+      await page.getByRole("button", { name, exact: true }).click();
+      const problems = await page.evaluate(() => {
+        const found: string[] = [];
+        if (document.documentElement.scrollWidth > window.innerWidth) found.push("rolagem lateral");
+        const boxes = [...document.querySelectorAll<HTMLElement>("h1, p, button, label, strong")]
+          .filter((element) => element.offsetParent && !element.matches(".visually-hidden"))
+          .map((element) => ({ element, box: element.getBoundingClientRect() }));
+        for (const { element, box } of boxes) {
+          const label = element.textContent || element.ariaLabel;
+          if (box.left < 0 || box.right > window.innerWidth + 0.5) found.push(`fora: ${label}`);
+          if (element.scrollWidth > element.clientWidth + 1) found.push(`cortado: ${label}`);
+          if (element.matches("button") && (box.width < 44 || box.height < 44)) {
+            found.push(`alvo pequeno: ${label}`);
+          }
+        }
+        const buttons = boxes.filter(({ element }) => element.matches("button"));
+        buttons.forEach(({ element, box }, index) => {
+          for (const other of buttons.slice(index + 1)) {
+            const x = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
+            const y = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
+            if (x > 1 && y > 1)
+              found.push(`sobrepostos: ${element.textContent}, ${other.element.textContent}`);
+          }
+        });
+        return found;
+      });
+      expect(problems).toEqual([]);
+    }
+  });
+}
+
 test("a sala é acessível, apagada e acesa", async ({ page }) => {
   await page.goto("/?esmalte=anil");
   await expectAccessible(page);

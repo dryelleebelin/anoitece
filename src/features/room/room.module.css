@@ -268,3 +268,97 @@
     grid-row: 2;
   }
 }
+
+/* A mesma condição está em room.tsx, para a cena centralizar a peça. */
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+  .header {
+    padding-block: 12px;
+  }
+
+  .intro {
+    margin-top: 6px;
+  }
+
+  .intro h1 {
+    font-size: clamp(48px, 19vw, 150px);
+  }
+
+  .intro p {
+    max-width: 36ch;
+    margin-top: 3.4vw;
+    font-size: 1rem;
+  }
+
+  .controls {
+    grid-template-columns: max-content minmax(92px, 260px);
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 18px;
+  }
+
+  .shapes {
+    grid-area: 1 / 1;
+  }
+
+  .shapes .options {
+    gap: 2px;
+  }
+
+  .shape {
+    padding: 0 11px;
+  }
+
+  .shapes .label {
+    display: none;
+  }
+
+  .toggle {
+    grid-area: 1 / 2;
+    min-width: 0;
+    padding: 0 8px;
+  }
+
+  .glazes {
+    grid-area: 2 / 1;
+  }
+
+  .glazes .label,
+  .temperature .label {
+    margin-bottom: 0;
+  }
+
+  .glazes .options {
+    gap: 0;
+    margin-left: -5px;
+  }
+
+  .temperature {
+    grid-area: 2 / 2;
+  }
+
+  .price {
+    grid-area: 3 / 1;
+    justify-self: start;
+  }
+}
+
+/* Telefones muito estreitos e zoom de 200%. */
+@media (max-width: 350px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shapes,
+  .toggle,
+  .glazes,
+  .temperature,
+  .price {
+    grid-area: auto;
+  }
+
+  .room {
+    height: auto;
+    min-height: 100svh;
+    grid-template-rows: auto auto 260px auto;
+  }
+}
