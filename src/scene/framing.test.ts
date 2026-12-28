@@ -17,20 +17,19 @@ const cases = screens.flatMap((screen) =>
 
 describe("fitNarrow", () => {
   it.each(cases)("$name cabe na faixa livre em $width × $height", (input) => {
-    const { pixelsPerUnit, baseY } = fitNarrow({ ...input, fieldOfView: 26 });
+    const { pixelsPerUnit, baseY } = fitNarrow(input);
     expect(baseY).toBeLessThanOrEqual(input.stage.bottom);
     expect(baseY - input.lamp.height * pixelsPerUnit).toBeGreaterThanOrEqual(input.stage.top);
     expect(input.lamp.radius * 2 * pixelsPerUnit).toBeLessThanOrEqual(input.width);
   });
 
   it("não cresce além do tamanho do protótipo quando sobra espaço", () => {
-    const { distance } = fitNarrow({
+    const { zoom } = fitNarrow({
       width: 390,
       height: 800,
       stage: { top: 0, bottom: 800 },
       lamp: lamps.lua,
-      fieldOfView: 26,
     });
-    expect(distance).toBeCloseTo(12.4);
+    expect(zoom).toBe(1);
   });
 });

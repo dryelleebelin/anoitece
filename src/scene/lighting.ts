@@ -1,5 +1,6 @@
 import { Color, MathUtils } from "three";
 import { LIGHT_RANGE } from "../domain/combination/combination";
+import { LIGHT_COLORS } from "./light-colors";
 
 export type GlazeColors = { body: string; wall: string };
 
@@ -13,9 +14,10 @@ const SHADOW_SWAP = 0.2;
 /** Vai de âmbar a creme e a branco azulado, de 2200 a 4000 K. */
 export function temperatureColor(kelvin: number): Color {
   const t = clamp((kelvin - LIGHT_RANGE.min) / (LIGHT_RANGE.max - LIGHT_RANGE.min), 0, 1);
-  return new Color("#ff9238")
-    .lerp(new Color("#ffd9a8"), Math.min(1, t * 2))
-    .lerp(new Color("#e4ecff"), Math.max(0, t * 2 - 1));
+  const [warm, neutral, cool] = LIGHT_COLORS;
+  return new Color(warm)
+    .lerp(new Color(neutral), Math.min(1, t * 2))
+    .lerp(new Color(cool), Math.max(0, t * 2 - 1));
 }
 
 /**

@@ -1,7 +1,5 @@
-import { LatheGeometry, SplineCurve, Vector2 } from "three";
-
 /** Pontos [raio, altura] do perfil torneado. */
-type Profile = ReadonlyArray<readonly [radius: number, height: number]>;
+export type Profile = ReadonlyArray<readonly [radius: number, height: number]>;
 
 export type ShapeId = "cogumelo" | "sino" | "lua";
 
@@ -85,7 +83,11 @@ export const SHAPE_MODELS: Record<ShapeId, ShapeModel> = {
   },
 };
 
-export function latheGeometry(profile: Profile, segments: number): LatheGeometry {
-  const curve = new SplineCurve(profile.map(([radius, height]) => new Vector2(radius, height)));
-  return new LatheGeometry(curve.getPoints(60), segments);
+/** Altura e raio totais, para enquadrar a peça. */
+export function shapeSize(shape: ShapeId) {
+  const { shade } = SHAPE_MODELS[shape];
+  return {
+    height: Math.max(...shade.map(([, height]) => height)),
+    radius: Math.max(...shade.map(([radius]) => radius)),
+  };
 }

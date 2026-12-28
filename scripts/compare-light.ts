@@ -5,7 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import type { ShapeId } from "../src/scene/shapes";
-import { openSceneBrowser } from "./scene-browser.ts";
+import { openSceneBrowser } from "./scene-browser";
 
 const width = Number(process.argv[2] ?? 1280);
 const height = Number(process.argv[3] ?? 900);

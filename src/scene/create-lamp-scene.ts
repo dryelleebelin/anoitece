@@ -15,8 +15,14 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import {
+  CAMERA_HEIGHT,
+  FIELD_OF_VIEW,
+  fitNarrow,
+  NARROW as NARROW_VIEW,
+  WIDE as WIDE_VIEW,
+} from "./framing";
 import { createLamp, type Lamp } from "./lamp";
-import { fitNarrow } from "./framing";
 import { type GlazeColors, lightingFor, shadowsFor } from "./lighting";
 import { createMaterials } from "./materials";
 import { approach, cordDrop } from "./motion";
@@ -33,8 +39,8 @@ export type LampSceneState = {
 export type HintAnchor = { x: number; y: number; side: "left" | "right" };
 
 export type LampSceneOptions = {
-  /** `portrait` centraliza a peça, para gerar as imagens prontas. */
-  framing?: "room" | "portrait";
+  /** Para gerar as imagens prontas: sem animação e com a peça em um lugar fixo. */
+  capture?: { lampX: number };
   reducedMotion?: boolean;
   onTap?: () => void;
   /** Ponto da peça para onde a dica deve apontar, em pixels. */
@@ -44,8 +50,6 @@ export type LampSceneOptions = {
    * Com `null`, usa o enquadramento largo, com a peça à direita.
    */
   getStage?: () => { top: number; bottom: number } | null;
-  /** Duração de cada quadro desenhado em sequência, em milissegundos. */
-  onFrame?: (duration: number) => void;
   onContextLost?: () => void;
   /** A cena desenhou o primeiro quadro e já pode aparecer. */
   onReady?: () => void;
@@ -61,9 +65,7 @@ export type LampScene = {
 };
 
 const MAX_PIXEL_RATIO = 1.75;
-const FIELD_OF_VIEW = 26;
 const ENTRY_ANGLE = -1.1;
-const PORTRAIT_ANGLE = 0.5;
 
 function createRoom(scene: Scene, materials: ReturnType<typeof createMaterials>) {
   const wall = new Mesh(new PlaneGeometry(60, 40), materials.wall);
@@ -104,12 +106,11 @@ export function createLampScene(
   initial: LampSceneState,
   options: LampSceneOptions = {},
 ): LampScene {
-  const { framing = "room", reducedMotion = false } = options;
-  const portrait = framing === "portrait";
-  const instant = reducedMotion || portrait;
+  const { capture, reducedMotion = false } = options;
+  const instant = reducedMotion || capture !== undefined;
 
-  const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: portrait });
-  renderer.setPixelRatio(portrait ? 1 : Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -171,8 +172,8 @@ export function createLampScene(
     room.fill.position.set(0, lamp.bulbHeight + 0.3, 1.5);
     scene.add(lamp.group);
     caster = null;
-    if (portrait) turn = PORTRAIT_ANGLE;
-    else turn = instant ? 0 : ENTRY_ANGLE;
+    // A primeira peça já está à vista na imagem pronta. Só as próximas entram girando.
+    turn = instant || !announced ? 0 : ENTRY_ANGLE;
     frameCamera();
   }
 
@@ -180,21 +181,19 @@ export function createLampScene(
     if (!lamp) return;
     camera.aspect = width / height;
     camera.clearViewOffset();
-    const stage = portrait ? null : options.getStage?.();
-    if (portrait) {
-      camera.position.set(0, 1.5, 7.4);
-      lookAt.set(0, 1.02, 0);
-      lamp.group.position.x = 0;
-    } else if (stage) {
-      const fit = fitNarrow({ width, height, stage, lamp: lamp.size, fieldOfView: FIELD_OF_VIEW });
-      camera.position.set(sway, 1.75, fit.distance);
-      lookAt.set(0, fit.targetHeight, 0);
-      lamp.group.position.x = 0;
+    const stage = options.getStage?.();
+    const view = stage ? NARROW_VIEW : WIDE_VIEW;
+    camera.position.set(sway, CAMERA_HEIGHT, view.distance);
+    lookAt.set(0, view.target, 0);
+    camera.zoom = 1;
+    if (stage) {
+      const fit = fitNarrow({ width, height, stage, lamp: lamp.size });
+      camera.zoom = fit.zoom;
       camera.setViewOffset(width, height, 0, fit.shift, width, height);
+      lamp.group.position.x = 0;
     } else {
-      camera.position.set(sway, 1.75, 8.6);
-      lookAt.set(0, 0.92, 0);
-      lamp.group.position.x = Math.min(2.2, camera.aspect * 0.82);
+      lamp.group.position.x =
+        capture?.lampX ?? Math.min(WIDE_VIEW.lampLimit, camera.aspect * WIDE_VIEW.lampRatio);
     }
     room.halo.position.x = lamp.group.position.x;
     camera.lookAt(lookAt);
@@ -266,7 +265,7 @@ export function createLampScene(
       kelvin = state.kelvin;
       glazeProgress = 1;
       pull = 0;
-      turn = pointer.drag ?? (portrait ? PORTRAIT_ANGLE : 0);
+      turn = pointer.drag ?? 0;
     } else {
       litAmount = approach(litAmount, target, 7, delta);
       kelvin = approach(kelvin, state.kelvin, 14, delta, 2);
@@ -309,10 +308,8 @@ export function createLampScene(
     const moving = advance(Math.min(0.05, elapsed / 1000));
     lamp.group.rotation.y = turn;
     lamp.dropCord(cordDrop(pull));
-    if (!portrait) {
-      camera.position.x = sway;
-      camera.lookAt(lookAt);
-    }
+    camera.position.x = sway;
+    camera.lookAt(lookAt);
     applyLighting();
     renderer.render(scene, camera);
     reportAnchor();
@@ -320,7 +317,6 @@ export function createLampScene(
       announced = true;
       options.onReady?.();
     }
-    if (elapsed) options.onFrame?.(elapsed);
     // Sem nada mudando, o laço para. `invalidate` recomeça.
     previous = moving ? time : 0;
     if (moving) invalidate();

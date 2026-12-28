@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "compare:light": "node scripts/compare-light.ts"
+    "compare:light": "tsx scripts/compare-light.ts",
+    "images": "tsx scripts/images.ts"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -38,6 +39,7 @@
     "eslint-config-prettier": "10.2.0",
     "prettier": "3.10.3",
     "sharp": "0.35.6",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vite": "8.4.6",
     "vitest": "5.1.2"
