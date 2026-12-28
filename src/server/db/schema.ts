@@ -9,6 +9,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import type { GlazeId } from "@/domain/catalog/types";
@@ -97,7 +98,13 @@ export const orders = pgTable(
     createdAt: createdAt(),
     updatedAt: createdAt(),
   },
-  (table) => [check("orders_total_positive", sql`${table.totalCents} > 0`)],
+  (table) => [
+    check("orders_total_positive", sql`${table.totalCents} > 0`),
+    // Um pagamento por vez: dois cliques, ou duas abas, não abrem duas cobranças.
+    uniqueIndex("orders_one_pending_per_cart")
+      .on(table.cartId)
+      .where(sql`${table.status} = 'pending'`),
+  ],
 );
 
 /** Cópia do que foi comprado: mudar o catálogo não muda um pedido antigo. */

@@ -7,8 +7,10 @@ import { getCatalog } from "@/server/catalog/catalog";
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home({ searchParams }: PageProps<"/">) {
+  // Ler o endereço antes avisa que a página depende da visita, e o build não procura o banco.
+  const query = await searchParams;
   const catalog = await getCatalog();
-  const initial = parseCombination(await searchParams, catalog);
+  const initial = parseCombination(query, catalog);
   return (
     <Showroom
       catalog={catalog}

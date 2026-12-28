@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "orders_one_pending_per_cart" ON "orders" USING btree ("cart_id") WHERE "orders"."status" = 'pending';

@@ -6,6 +6,7 @@ import { formatPrice, formatTotal } from "@/domain/money/format";
 import { LampPhoto } from "@/features/lamp-photo/lamp-photo";
 import action from "@/styles/action.module.css";
 import styles from "./bag.module.css";
+import { Payment } from "./payment";
 import { type CartProblem, isProvisional } from "./use-cart";
 
 const PROBLEMS: Record<CartProblem, string> = {
@@ -89,6 +90,7 @@ export function Bag({ open, lines, problem, lit, onClose, onQuantity, onRemove }
               <span>Total</span>
               <strong>{formatTotal(totalCents)}</strong>
             </p>
+            {count > 0 && <Payment />}
           </>
         )}
 

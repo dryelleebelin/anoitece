@@ -4,7 +4,8 @@ import type { NewItem } from "@/domain/cart/input";
 import type { Database } from "@/server/db/client";
 import { cartItems, carts, glazes, shapes } from "@/server/db/schema";
 
-type Executor = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];
+/** O banco, ou uma transação aberta nele. */
+export type Executor = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export type CartError = "unavailable" | "limit" | "full" | "missing";
 export type CartResult = { cartId: string | null; error?: CartError };

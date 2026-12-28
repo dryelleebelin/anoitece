@@ -150,6 +150,8 @@ test("abre e fecha pelo teclado, e devolve o foco", async ({ page, browserName }
 });
 
 test("a sacola é acessível, vazia e cheia, de dia e de noite", async ({ page }) => {
+  // Cada análise do axe leva segundos no WebKit, e aqui são várias.
+  test.slow();
   await page.goto("/?esmalte=anil");
   await openBag(page);
   await expect(bag(page)).toBeVisible();
