@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { seedCatalog } from "@/server/catalog/seed";
-import { combinationQuery, DEFAULT_COMBINATION, parseCombination } from "./combination";
+import {
+  combinationPath,
+  combinationQuery,
+  DEFAULT_COMBINATION,
+  parseCombination,
+} from "./combination";
 
 const parse = (query: string) =>
   parseCombination(Object.fromEntries(new URLSearchParams(query)), seedCatalog);
@@ -54,5 +59,13 @@ describe("combinationQuery", () => {
     const combination = { shape: "lua", glaze: "leite", kelvin: 3600 } as const;
     expect(combinationQuery(combination)).toBe("?forma=lua&esmalte=leite&luz=3600");
     expect(parse(combinationQuery(combination))).toEqual(combination);
+  });
+});
+
+describe("combinationPath", () => {
+  it("leva a forma no caminho e o resto na busca", () => {
+    const combination = { shape: "cogumelo", glaze: "tomate", kelvin: 3000 } as const;
+    expect(combinationPath(combination)).toBe("/luminaria/cogumelo?esmalte=tomate&luz=3000");
+    expect(combinationPath(DEFAULT_COMBINATION)).toBe("/luminaria/cogumelo");
   });
 });

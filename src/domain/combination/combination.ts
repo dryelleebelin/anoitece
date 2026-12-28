@@ -50,11 +50,30 @@ export function parseCombination(query: Record<string, QueryValue>, catalog: Cat
   };
 }
 
-export function combinationQuery({ shape, glaze, kelvin }: Combination): string {
+function queryText(values: Record<string, string | undefined>): string {
   const query = new URLSearchParams();
-  if (shape !== DEFAULT_COMBINATION.shape) query.set("forma", shape);
-  if (glaze !== DEFAULT_COMBINATION.glaze) query.set("esmalte", glaze);
-  if (kelvin !== DEFAULT_COMBINATION.kelvin) query.set("luz", String(kelvin));
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined) query.set(name, value);
+  }
   const text = query.toString();
   return text ? `?${text}` : "";
+}
+
+const finishValues = ({ glaze, kelvin }: Combination) => ({
+  esmalte: glaze === DEFAULT_COMBINATION.glaze ? undefined : glaze,
+  luz: kelvin === DEFAULT_COMBINATION.kelvin ? undefined : String(kelvin),
+});
+
+/** Endereço da página inicial. O que já é o inicial não aparece. */
+export function combinationQuery(combination: Combination): string {
+  const { shape } = combination;
+  return queryText({
+    forma: shape === DEFAULT_COMBINATION.shape ? undefined : shape,
+    ...finishValues(combination),
+  });
+}
+
+/** Endereço próprio da peça, em que a forma faz parte do caminho. */
+export function combinationPath(combination: Combination): string {
+  return `/luminaria/${combination.shape}${queryText(finishValues(combination))}`;
 }

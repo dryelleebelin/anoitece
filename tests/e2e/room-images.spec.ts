@@ -1,16 +1,18 @@
 import type { Page } from "@playwright/test";
 import { expect, hasFastWebgl, test } from "./helpers";
 
-const litImage = (page: Page) => page.locator("[data-visible] img").last();
+const room = (page: Page) => page.getByRole("region", { name: "Sala" });
+
+const litImage = (page: Page) => room(page).locator("[data-visible] img").last();
 
 /** Opacidade final da imagem acesa, depois da transição. */
 const expectLit = (page: Page, lit: boolean) =>
-  expect(page.locator("[data-visible]").last()).toHaveCSS("opacity", lit ? "1" : "0");
+  expect(room(page).locator("[data-visible]").last()).toHaveCSS("opacity", lit ? "1" : "0");
 
 const expectLoaded = (page: Page) =>
   expect
     .poll(() =>
-      page
+      room(page)
         .locator("picture img")
         .evaluateAll((images) =>
           images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0),
@@ -23,8 +25,11 @@ test.describe("sem WebGL", () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto("/?forma=lua&esmalte=leite");
-    await expect(page.locator("picture img").first()).toBeVisible();
-    await expect(page.locator("picture img").first()).toHaveAttribute("src", /lua-leite-apagada/);
+    await expect(room(page).locator("picture img").first()).toBeVisible();
+    await expect(room(page).locator("picture img").first()).toHaveAttribute(
+      "src",
+      /lua-leite-apagada/,
+    );
     await context.close();
   });
 
@@ -48,15 +53,15 @@ test.describe("sem WebGL", () => {
       await page.getByRole("button", { name: shape, exact: true }).click();
       await expect(litImage(page)).toHaveAttribute("src", new RegExp(`${file}-manteiga-acesa`));
     }
-    await expect(page.locator("picture")).toHaveCount(2);
+    await expect(room(page).locator("picture")).toHaveCount(2);
     await expectLoaded(page);
   });
 
   test("a temperatura muda a cor da imagem", async ({ page }) => {
     await page.goto("/?luz=4000");
-    await expect(page.locator("[data-visible]")).toHaveCSS("filter", /url/);
+    await expect(room(page).locator("[data-visible]")).toHaveCSS("filter", /url/);
     await page.goto("/");
-    await expect(page.locator("[data-visible]")).toHaveCSS("filter", "none");
+    await expect(room(page).locator("[data-visible]")).toHaveCSS("filter", "none");
   });
 });
 

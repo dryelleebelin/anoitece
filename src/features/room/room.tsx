@@ -1,8 +1,8 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef, useState } from "react";
-import type { Catalog } from "@/domain/catalog/types";
-import { type Combination, combinationQuery, LIGHT_RANGE } from "@/domain/combination/combination";
+import { type CSSProperties, type Ref, useRef, useState } from "react";
+import type { Catalog, Glaze, Shape } from "@/domain/catalog/types";
+import { type Combination, LIGHT_RANGE } from "@/domain/combination/combination";
 import { formatPrice } from "@/domain/money/format";
 import { NARROW_QUERY } from "@/features/lamp-image/files";
 import { LampImage } from "@/features/lamp-image/lamp-image";
@@ -11,13 +11,27 @@ import styles from "./room.module.css";
 import { useLampScene } from "./use-lamp-scene";
 import { useMediaQuery } from "./use-media-query";
 
-const URL_DELAY = 200;
+type RoomProps = {
+  catalog: Catalog;
+  shape: Shape;
+  glaze: Glaze;
+  kelvin: number;
+  lit: boolean;
+  titleRef: Ref<HTMLHeadingElement>;
+  onChoose: (change: Partial<Combination>) => void;
+  onSwitch: (lit: boolean) => void;
+};
 
-type RoomProps = { catalog: Catalog; initial: Combination };
-
-export function Room({ catalog, initial }: RoomProps) {
-  const [combination, setCombination] = useState(initial);
-  const [lit, setLit] = useState(false);
+export function Room({
+  catalog,
+  shape,
+  glaze,
+  kelvin,
+  lit,
+  titleRef,
+  onChoose,
+  onSwitch,
+}: RoomProps) {
   const [hintSeen, setHintSeen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
@@ -26,20 +40,14 @@ export function Room({ catalog, initial }: RoomProps) {
   const narrow = useMediaQuery(NARROW_QUERY);
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
-  const shape = catalog.shapes.find(({ id }) => id === combination.shape);
-  const glaze = catalog.glazes.find(({ id }) => id === combination.glaze);
-  if (!shape || !glaze) throw new Error("Combinação fora do catálogo");
-
   const switchLight = (next: boolean) => {
-    setLit(next);
+    onSwitch(next);
     setHintSeen(true);
   };
-  const choose = (change: Partial<Combination>) =>
-    setCombination((current) => ({ ...current, ...change }));
 
   const ready = useLampScene(
     canvasRef,
-    { shape: shape.id, glaze, kelvin: combination.kelvin, lit },
+    { shape: shape.id, glaze, kelvin, lit },
     {
       onTap: () => switchLight(!lit),
       onAnchorMove: (point) => hintRef.current?.moveTo(point),
@@ -54,20 +62,9 @@ export function Room({ catalog, initial }: RoomProps) {
     reducedMotion,
   );
 
-  useEffect(() => {
-    // Espera a escolha assentar: o Safari limita trocas de endereço em sequência.
-    const timer = setTimeout(() => {
-      const url = window.location.pathname + combinationQuery(combination) + window.location.hash;
-      window.history.replaceState(null, "", url);
-    }, URL_DELAY);
-    return () => clearTimeout(timer);
-  }, [combination]);
-
-  const theme = { "--wall": glaze.wall, "--ink": glaze.ink } as CSSProperties;
-
   return (
-    <section className={styles.room} data-lit={lit} style={theme} aria-label="Sala">
-      <LampImage shape={shape.id} glaze={glaze.id} lit={lit} kelvin={combination.kelvin} />
+    <section className={styles.room} data-lit={lit} aria-label="Sala">
+      <LampImage shape={shape.id} glaze={glaze.id} lit={lit} kelvin={kelvin} />
       <canvas
         ref={canvasRef}
         className={styles.canvas}
@@ -80,10 +77,16 @@ export function Room({ catalog, initial }: RoomProps) {
 
       <header className={styles.header}>
         <span className={styles.brand}>Anoitece</span>
+        <nav className={styles.nav} aria-label="Principal">
+          <a href="#colecao">Coleção</a>
+          <a href="#oficina">Oficina</a>
+        </nav>
       </header>
 
       <div ref={introRef} className={styles.intro}>
-        <h1>{shape.name}</h1>
+        <h1 ref={titleRef} tabIndex={-1}>
+          {shape.name}
+        </h1>
         <p>{shape.description}</p>
       </div>
 
@@ -105,7 +108,7 @@ export function Room({ catalog, initial }: RoomProps) {
                 type="button"
                 className={styles.shape}
                 aria-pressed={id === shape.id}
-                onClick={() => choose({ shape: id })}
+                onClick={() => onChoose({ shape: id })}
               >
                 {name}
               </button>
@@ -126,7 +129,7 @@ export function Room({ catalog, initial }: RoomProps) {
                 aria-label={name}
                 aria-pressed={id === glaze.id}
                 style={{ "--glaze": body } as CSSProperties}
-                onClick={() => choose({ glaze: id })}
+                onClick={() => onChoose({ glaze: id })}
               >
                 <span />
               </button>
@@ -136,7 +139,7 @@ export function Room({ catalog, initial }: RoomProps) {
 
         <div className={styles.temperature}>
           <label className={styles.label} htmlFor="luz">
-            Luz <span>{combination.kelvin} K</span>
+            Luz <span>{kelvin} K</span>
           </label>
           <input
             id="luz"
@@ -144,10 +147,10 @@ export function Room({ catalog, initial }: RoomProps) {
             min={LIGHT_RANGE.min}
             max={LIGHT_RANGE.max}
             step={LIGHT_RANGE.step}
-            value={combination.kelvin}
-            aria-valuetext={`${combination.kelvin} kelvin`}
+            value={kelvin}
+            aria-valuetext={`${kelvin} kelvin`}
             onChange={(event) => {
-              choose({ kelvin: event.target.valueAsNumber });
+              onChoose({ kelvin: event.target.valueAsNumber });
               if (!lit) switchLight(true);
             }}
           />

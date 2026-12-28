@@ -1,0 +1,97 @@
+"use client";
+
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import type { Catalog } from "@/domain/catalog/types";
+import {
+  type Combination,
+  combinationPath,
+  combinationQuery,
+} from "@/domain/combination/combination";
+import { Collection } from "@/features/collection/collection";
+import { productTitle } from "@/features/product/metadata";
+import { Room } from "@/features/room/room";
+import { Workshop } from "@/features/workshop/workshop";
+import styles from "./showroom.module.css";
+
+const URL_DELAY = 200;
+
+type ShowroomProps = {
+  catalog: Catalog;
+  initial: Combination;
+  /** Na página de uma peça, a forma faz parte do caminho. Na inicial, da busca. */
+  page: "home" | "product";
+};
+
+/** A página inteira é a sala: a peça escolhida e a luz valem para tudo que está nela. */
+export function Showroom({ catalog, initial, page }: ShowroomProps) {
+  const [combination, setCombination] = useState(initial);
+  const [lit, setLit] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  const shape = catalog.shapes.find(({ id }) => id === combination.shape);
+  const glaze = catalog.glazes.find(({ id }) => id === combination.glaze);
+  if (!shape || !glaze) throw new Error("Combinação fora do catálogo");
+
+  const choose = (change: Partial<Combination>) =>
+    setCombination((current) => ({ ...current, ...change }));
+
+  const bringToRoom = (change: Partial<Combination>) => {
+    choose(change);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+    titleRef.current?.focus({ preventScroll: true });
+  };
+
+  useEffect(() => {
+    // Espera a escolha assentar: o Safari limita trocas de endereço em sequência.
+    const timer = setTimeout(() => {
+      const url =
+        page === "product"
+          ? combinationPath(combination)
+          : window.location.pathname + combinationQuery(combination);
+      window.history.replaceState(null, "", url + window.location.hash);
+    }, URL_DELAY);
+    return () => clearTimeout(timer);
+  }, [combination, page]);
+
+  useEffect(() => {
+    if (page === "product") document.title = productTitle(shape);
+  }, [page, shape]);
+
+  const { wall, ink } = glaze;
+  useEffect(() => {
+    // A barra do navegador e o que aparece ao puxar a página além do fim.
+    const root = document.documentElement;
+    root.style.setProperty("--wall", wall);
+    root.style.setProperty("--ink", ink);
+    root.toggleAttribute("data-night", lit);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", lit ? ink : wall);
+  }, [wall, ink, lit]);
+
+  return (
+    <div
+      className={styles.house}
+      data-lit={lit}
+      style={{ "--wall": wall, "--ink": ink } as CSSProperties}
+    >
+      <main>
+        <Room
+          catalog={catalog}
+          shape={shape}
+          glaze={glaze}
+          kelvin={combination.kelvin}
+          lit={lit}
+          titleRef={titleRef}
+          onChoose={choose}
+          onSwitch={setLit}
+        />
+        <Collection catalog={catalog} onChoose={bringToRoom} />
+        <Workshop shape={shape} />
+      </main>
+      <footer className={styles.footer}>
+        <p className={styles.name}>Anoitece</p>
+        <p>Marca fictícia, criada como estudo. Nenhum pagamento é real.</p>
+      </footer>
+    </div>
+  );
+}

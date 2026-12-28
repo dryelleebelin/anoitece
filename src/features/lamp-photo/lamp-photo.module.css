@@ -1,0 +1,17 @@
+.photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* Mostra ao menos 3,6 × 3,7 unidades da cena: a peça mais larga, com folga em volta. */
+.photo img {
+  --unit: max(100cqw / 3.6, 100cqh / 3.7);
+  position: absolute;
+  top: calc(50cqh + (var(--tall) / 2 - var(--photo-above)) * var(--unit));
+  left: calc(50cqw - var(--photo-width) / 2 * var(--unit));
+  width: calc(var(--photo-width) * var(--unit));
+  height: calc(var(--photo-height) * var(--unit));
+  max-width: none;
+}
