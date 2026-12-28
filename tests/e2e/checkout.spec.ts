@@ -67,6 +67,8 @@ test("cartão recusado: a pessoa tenta de novo e a compra segue", async ({ page 
 });
 
 test("voltar sem pagar permite continuar ou cancelar, e a sacola fica", async ({ page }) => {
+  // Cada análise do axe leva segundos no WebKit, e aqui são várias.
+  test.slow();
   await goToPayment(page);
   const paymentUrl = page.url();
   await page.getByRole("link", { name: "Voltar" }).click();
