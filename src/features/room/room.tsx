@@ -1,8 +1,8 @@
 "use client";
 
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { Catalog } from "@/domain/catalog/types";
-import { type Combination, LIGHT_RANGE } from "@/domain/combination/combination";
+import { type Combination, combinationQuery, LIGHT_RANGE } from "@/domain/combination/combination";
 import { formatPrice } from "@/domain/money/format";
 import { Hint, type HintHandle } from "./hint";
 import styles from "./room.module.css";
@@ -11,6 +11,7 @@ import { useMediaQuery } from "./use-media-query";
 
 /** Mesma condição do CSS em que a peça fica centralizada, acima dos controles. */
 const NARROW = "(max-width: 820px), (max-aspect-ratio: 1/1)";
+const URL_DELAY = 200;
 
 type RoomProps = { catalog: Catalog; initial: Combination };
 
@@ -52,6 +53,15 @@ export function Room({ catalog, initial }: RoomProps) {
     },
     reducedMotion,
   );
+
+  useEffect(() => {
+    // Espera a escolha assentar: o Safari limita trocas de endereço em sequência.
+    const timer = setTimeout(() => {
+      const url = window.location.pathname + combinationQuery(combination) + window.location.hash;
+      window.history.replaceState(null, "", url);
+    }, URL_DELAY);
+    return () => clearTimeout(timer);
+  }, [combination]);
 
   const theme = { "--wall": glaze.wall, "--ink": glaze.ink } as CSSProperties;
 

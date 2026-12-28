@@ -26,6 +26,28 @@ test("as 12 combinações acendem e apagam", async ({ page }) => {
   }
 });
 
+test("a combinação fica no endereço e volta igual ao recarregar", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sino", exact: true }).click();
+  await page.getByRole("button", { name: "Tomate", exact: true }).click();
+  await page.getByLabel(/^Luz/).fill("3000");
+  await expect(page).toHaveURL("/?forma=sino&esmalte=tomate&luz=3000");
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sino");
+  await expect(page.getByRole("button", { name: "Tomate", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel(/^Luz/)).toHaveValue("3000");
+});
+
+test("endereço inválido abre a combinação inicial", async ({ page }) => {
+  await page.goto("/?forma=cubo&esmalte=rosa&luz=abc");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cogumelo");
+  await expect(page.getByLabel(/^Luz/)).toHaveValue("2700");
+});
+
 test("a sala é acessível, apagada e acesa", async ({ page }) => {
   await page.goto("/?esmalte=anil");
   await expectAccessible(page);
