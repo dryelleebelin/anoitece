@@ -16,12 +16,14 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "compare:light": "node scripts/compare-light.ts"
   },
   "dependencies": {
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -29,12 +31,15 @@
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "10.2.0",
     "prettier": "3.10.3",
+    "sharp": "0.35.6",
     "typescript": "6.0.3",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "type": "module"

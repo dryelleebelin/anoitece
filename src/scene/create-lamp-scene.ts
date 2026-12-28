@@ -1,0 +1,393 @@
+import {
+  BoxGeometry,
+  Color,
+  DirectionalLight,
+  InstancedMesh,
+  Mesh,
+  NeutralToneMapping,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PMREMGenerator,
+  PointLight,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { createLamp, type Lamp } from "./lamp";
+import { type GlazeColors, KELVIN, lightingFor, shadowsFor } from "./lighting";
+import { createMaterials } from "./materials";
+import { approach, cordDrop } from "./motion";
+import { trackPointer } from "./pointer";
+import type { ShapeId } from "./shapes";
+
+export type LampSceneState = {
+  shape: ShapeId;
+  glaze: GlazeColors;
+  kelvin: number;
+  lit: boolean;
+};
+
+export type LampSceneOptions = {
+  /** `portrait` centraliza a peça, para gerar as imagens prontas. */
+  framing?: "room" | "portrait";
+  reducedMotion?: boolean;
+  onTap?: () => void;
+  /** Posição da ponta da cordinha em pixels, ou `null` quando a peça não tem uma. */
+  onCordMove?: (point: { x: number; y: number } | null) => void;
+  /** Duração de cada quadro desenhado em sequência, em milissegundos. */
+  onFrame?: (duration: number) => void;
+  onContextLost?: () => void;
+  /** A cena desenhou o primeiro quadro e já pode aparecer. */
+  onReady?: () => void;
+};
+
+export type LampScene = {
+  setShape(shape: ShapeId): void;
+  setGlaze(glaze: GlazeColors): void;
+  setTemperature(kelvin: number): void;
+  setLit(lit: boolean): void;
+  resize(): void;
+  dispose(): void;
+};
+
+const MAX_PIXEL_RATIO = 1.75;
+const NARROW = 820;
+const ENTRY_ANGLE = -1.1;
+const PORTRAIT_ANGLE = 0.5;
+
+function createRoom(scene: Scene, materials: ReturnType<typeof createMaterials>) {
+  const wall = new Mesh(new PlaneGeometry(60, 40), materials.wall);
+  wall.position.z = -2.4;
+  wall.receiveShadow = true;
+
+  // Funda o bastante para a frente da mesa descer até o fim da tela no celular.
+  const table = new Mesh(new BoxGeometry(60, 8, 5.2), materials.table);
+  table.position.set(0, -4, -0.1);
+  table.receiveShadow = true;
+
+  const halo = new Mesh(new PlaneGeometry(9.5, 7.5), materials.halo);
+  halo.position.set(0, 1.2, -2.38);
+
+  const sun = new DirectionalLight("#fff4e4", 0);
+  sun.position.set(-5, 6.5, 6);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 9;
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -4 });
+
+  const bulb = new PointLight("#ffb765", 0, 0, 2);
+  bulb.shadow.mapSize.set(1024, 1024);
+  bulb.shadow.radius = 9;
+  bulb.shadow.bias = -0.002;
+  bulb.shadow.camera.near = 0.05;
+  bulb.shadow.camera.far = 30;
+
+  const fill = new PointLight("#ffb765", 0, 0, 2);
+
+  scene.add(wall, table, halo, sun);
+  return { wall, table, halo, sun, bulb, fill };
+}
+
+export function createLampScene(
+  canvas: HTMLCanvasElement,
+  initial: LampSceneState,
+  options: LampSceneOptions = {},
+): LampScene {
+  const { framing = "room", reducedMotion = false } = options;
+  const portrait = framing === "portrait";
+  const instant = reducedMotion || portrait;
+
+  const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: portrait });
+  renderer.setPixelRatio(portrait ? 1 : Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(26, 1, 0.1, 200);
+  const lookAt = new Vector3();
+
+  const pmrem = new PMREMGenerator(renderer);
+  const studio = new RoomEnvironment();
+  // A partir da r183 o cenário vem deslocado, o que muda os reflexos da cerâmica.
+  studio.position.y = 0;
+  const environment = pmrem.fromScene(studio, 0.04);
+  studio.traverse((part) => {
+    if (part instanceof InstancedMesh) part.dispose();
+  });
+  studio.dispose();
+  pmrem.dispose();
+  scene.environment = environment.texture;
+
+  const materials = createMaterials();
+  const room = createRoom(scene, materials);
+
+  let state = { ...initial };
+  let lamp: Lamp | null = null;
+  let caster: "sun" | "bulb" | null = null;
+  let width = 1;
+  let height = 1;
+
+  // Valores animados, que perseguem o estado.
+  let litAmount = state.lit ? 1 : 0;
+  let pull = 0;
+  let turn = 0;
+  let sway = 0;
+  let kelvin = state.kelvin;
+  const wallColor = new Color(state.glaze.wall);
+  const bodyColor = new Color(state.glaze.body);
+  let glazeProgress = 1;
+  const glazeFrom = { wall: wallColor.clone(), body: bodyColor.clone() };
+
+  let frame = 0;
+  let previous = 0;
+  let onScreen = true;
+  let disposed = false;
+  let ready = false;
+  let announced = false;
+
+  const pointer = trackPointer(canvas, {
+    parallax: !instant,
+    onChange: invalidate,
+    onTap: () => options.onTap?.(),
+  });
+
+  function mountLamp() {
+    lamp?.dispose();
+    lamp = createLamp(state.shape, materials);
+    lamp.group.add(room.bulb, room.fill);
+    room.bulb.position.set(0, lamp.bulbHeight, 0);
+    room.fill.position.set(0, lamp.bulbHeight + 0.3, 1.5);
+    scene.add(lamp.group);
+    caster = null;
+    if (portrait) turn = PORTRAIT_ANGLE;
+    else turn = instant ? 0 : ENTRY_ANGLE;
+    frameCamera();
+  }
+
+  function frameCamera() {
+    if (!lamp) return;
+    camera.aspect = width / height;
+    if (portrait) {
+      camera.position.set(0, 1.5, 7.4);
+      lookAt.set(0, 1.02, 0);
+      lamp.group.position.x = 0;
+    } else {
+      const narrow = width < NARROW;
+      camera.position.set(sway, 1.75, narrow ? 12.4 : 8.6);
+      lookAt.set(0, narrow ? 0.72 : 0.92, 0);
+      lamp.group.position.x = narrow ? 0.1 : Math.min(2.2, camera.aspect * 0.82);
+    }
+    room.halo.position.x = lamp.group.position.x;
+    camera.lookAt(lookAt);
+    camera.updateProjectionMatrix();
+  }
+
+  function applyLighting() {
+    if (!lamp) return;
+    const glaze = { body: `#${bodyColor.getHexString()}`, wall: `#${wallColor.getHexString()}` };
+    const light = lightingFor({ lit: litAmount, kelvin, glaze, globe: lamp.globe });
+    materials.wall.color.copy(wallColor);
+    materials.table.color.copy(wallColor).multiplyScalar(0.8);
+    materials.shade.color.copy(bodyColor);
+    materials.base.color.copy(bodyColor);
+    materials.shade.emissive.copy(light.emissive);
+    materials.shade.emissiveIntensity = light.glow;
+    materials.filament.color.copy(light.light).multiplyScalar(light.filament);
+    materials.halo.color.copy(light.haloColor);
+    materials.halo.opacity = light.halo;
+    scene.environmentIntensity = light.environment;
+    room.sun.intensity = light.sun;
+    room.bulb.color.copy(light.light);
+    room.bulb.intensity = light.bulb;
+    room.fill.color.copy(light.light);
+    room.fill.intensity = light.fill;
+
+    const shadows = shadowsFor(litAmount);
+    room.sun.shadow.intensity = shadows.sun;
+    room.bulb.shadow.intensity = shadows.bulb;
+    setCaster(shadows.caster);
+  }
+
+  function setCaster(next: "sun" | "bulb") {
+    if (caster === next) return;
+    caster = next;
+    room.sun.castShadow = next === "sun";
+    room.bulb.castShadow = next === "bulb";
+    lamp?.castFrom(next);
+  }
+
+  /**
+   * Trocar a luz que projeta sombra troca o shader de todos os materiais. Compilar
+   * as duas variantes antes de aparecer evita uma travada no primeiro acender.
+   */
+  async function warmUp() {
+    const current = shadowsFor(litAmount).caster;
+    const other = current === "sun" ? "bulb" : "sun";
+    applyLighting();
+    renderer.compile(scene, camera);
+    for (const next of [other, current] as const) {
+      setCaster(next);
+      await renderer.compileAsync(scene, camera);
+      if (disposed) return;
+      setCaster(next);
+      renderer.render(scene, camera);
+    }
+    ready = true;
+    invalidate();
+  }
+
+  /** Avança as animações e diz se alguma ainda está em curso. */
+  function advance(delta: number): boolean {
+    const target = state.lit ? 1 : 0;
+    if (instant) {
+      litAmount = target;
+      kelvin = state.kelvin;
+      glazeProgress = 1;
+      pull = 0;
+      turn = pointer.drag ?? (portrait ? PORTRAIT_ANGLE : 0);
+    } else {
+      litAmount = approach(litAmount, target, 7, delta);
+      kelvin = approach(kelvin, state.kelvin, 14, delta, 2);
+      glazeProgress = Math.min(1, glazeProgress + delta / 0.9);
+      pull = Math.max(0, pull - delta * 3);
+      turn = pointer.drag ?? approach(turn, pointer.x * 0.5, 3, delta);
+      sway = approach(sway, pointer.x * 0.7, 2, delta);
+    }
+    const eased = 1 - (1 - glazeProgress) ** 3;
+    wallColor.copy(glazeFrom.wall).lerp(new Color(state.glaze.wall), eased);
+    // O esmalte chega antes da parede: a peça puxa a mudança da sala.
+    bodyColor
+      .copy(glazeFrom.body)
+      .lerp(new Color(state.glaze.body), Math.min(1, glazeProgress * 2.5));
+
+    return (
+      litAmount !== target ||
+      kelvin !== state.kelvin ||
+      glazeProgress < 1 ||
+      pull > 0 ||
+      (!instant && pointer.drag === null && turn !== pointer.x * 0.5) ||
+      (!instant && sway !== pointer.x * 0.7)
+    );
+  }
+
+  function reportCord() {
+    if (!options.onCordMove || !lamp) return;
+    if (!lamp.cord) return options.onCordMove(null);
+    const point = new Vector3(0, -0.65, 0);
+    lamp.cord.localToWorld(point).project(camera);
+    options.onCordMove({ x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height });
+  }
+
+  function draw(time: number) {
+    frame = 0;
+    if (disposed || !lamp) return;
+    const elapsed = previous ? time - previous : 0;
+    const moving = advance(Math.min(0.05, elapsed / 1000));
+    lamp.group.rotation.y = turn;
+    lamp.dropCord(cordDrop(pull));
+    if (!portrait) {
+      camera.position.x = sway;
+      camera.lookAt(lookAt);
+    }
+    applyLighting();
+    renderer.render(scene, camera);
+    reportCord();
+    if (!announced) {
+      announced = true;
+      options.onReady?.();
+    }
+    if (elapsed) options.onFrame?.(elapsed);
+    // Sem nada mudando, o laço para. `invalidate` recomeça.
+    previous = moving ? time : 0;
+    if (moving) invalidate();
+  }
+
+  function invalidate() {
+    if (disposed || !ready || frame || !onScreen || document.hidden) return;
+    frame = requestAnimationFrame(draw);
+  }
+
+  function pause() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    previous = 0;
+  }
+
+  const visibility = new IntersectionObserver(([entry]) => {
+    onScreen = entry?.isIntersecting ?? true;
+    if (onScreen) invalidate();
+    else pause();
+  });
+  const onVisibilityChange = () => (document.hidden ? pause() : invalidate());
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    pause();
+    options.onContextLost?.();
+  };
+
+  visibility.observe(canvas);
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  canvas.addEventListener("webglcontextlost", onContextLost);
+
+  function resize() {
+    width = canvas.clientWidth || 1;
+    height = canvas.clientHeight || 1;
+    renderer.setSize(width, height, false);
+    frameCamera();
+    invalidate();
+  }
+
+  mountLamp();
+  resize();
+  void warmUp();
+
+  return {
+    setShape(shape) {
+      if (shape === state.shape) return;
+      state = { ...state, shape };
+      mountLamp();
+      invalidate();
+    },
+    setGlaze(glaze) {
+      if (glaze.body === state.glaze.body && glaze.wall === state.glaze.wall) return;
+      state = { ...state, glaze };
+      glazeFrom.wall.copy(wallColor);
+      glazeFrom.body.copy(bodyColor);
+      glazeProgress = 0;
+      invalidate();
+    },
+    setTemperature(next) {
+      state = { ...state, kelvin: Math.min(KELVIN.max, Math.max(KELVIN.min, next)) };
+      invalidate();
+    },
+    setLit(lit) {
+      if (lit === state.lit) return;
+      state = { ...state, lit };
+      pull = 1;
+      invalidate();
+    },
+    resize,
+    dispose() {
+      disposed = true;
+      pause();
+      visibility.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      pointer.dispose();
+      lamp?.dispose();
+      for (const mesh of [room.wall, room.table, room.halo]) mesh.geometry.dispose();
+      room.sun.dispose();
+      room.bulb.dispose();
+      room.fill.dispose();
+      materials.dispose();
+      environment.dispose();
+      // O React pode recriar a cena no mesmo canvas, que guarda o estado do WebGL.
+      renderer.resetState();
+      renderer.dispose();
+    },
+  };
+}

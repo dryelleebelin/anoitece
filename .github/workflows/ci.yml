@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, firefox, webkit, chromium-celular, webkit-celular]
+        project: [cena, chromium, firefox, webkit, chromium-celular, webkit-celular]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,7 +48,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps ${{ startsWith(matrix.project, 'chromium') && 'chromium' || startsWith(matrix.project, 'webkit') && 'webkit' || 'firefox' }}
+      - run: npx playwright install --with-deps ${{ startsWith(matrix.project, 'webkit') && 'webkit' || matrix.project == 'firefox' && 'firefox' || 'chromium' }}
       - run: npx playwright test --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: failure()
