@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: true,
+  turbopack: { root: import.meta.dirname },
 };
 
 export default nextConfig;

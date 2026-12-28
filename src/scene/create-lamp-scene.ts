@@ -16,7 +16,8 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createLamp, type Lamp } from "./lamp";
-import { type GlazeColors, KELVIN, lightingFor, shadowsFor } from "./lighting";
+import { fitNarrow } from "./framing";
+import { type GlazeColors, lightingFor, shadowsFor } from "./lighting";
 import { createMaterials } from "./materials";
 import { approach, cordDrop } from "./motion";
 import { trackPointer } from "./pointer";
@@ -29,13 +30,20 @@ export type LampSceneState = {
   lit: boolean;
 };
 
+export type HintAnchor = { x: number; y: number; side: "left" | "right" };
+
 export type LampSceneOptions = {
   /** `portrait` centraliza a peça, para gerar as imagens prontas. */
   framing?: "room" | "portrait";
   reducedMotion?: boolean;
   onTap?: () => void;
-  /** Posição da ponta da cordinha em pixels, ou `null` quando a peça não tem uma. */
-  onCordMove?: (point: { x: number; y: number } | null) => void;
+  /** Ponto da peça para onde a dica deve apontar, em pixels. */
+  onAnchorMove?: (point: HintAnchor) => void;
+  /**
+   * Em tela estreita, a faixa livre entre o texto e os controles, em pixels.
+   * Com `null`, usa o enquadramento largo, com a peça à direita.
+   */
+  getStage?: () => { top: number; bottom: number } | null;
   /** Duração de cada quadro desenhado em sequência, em milissegundos. */
   onFrame?: (duration: number) => void;
   onContextLost?: () => void;
@@ -53,7 +61,7 @@ export type LampScene = {
 };
 
 const MAX_PIXEL_RATIO = 1.75;
-const NARROW = 820;
+const FIELD_OF_VIEW = 26;
 const ENTRY_ANGLE = -1.1;
 const PORTRAIT_ANGLE = 0.5;
 
@@ -107,7 +115,7 @@ export function createLampScene(
   renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(26, 1, 0.1, 200);
+  const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 200);
   const lookAt = new Vector3();
 
   const pmrem = new PMREMGenerator(renderer);
@@ -171,15 +179,22 @@ export function createLampScene(
   function frameCamera() {
     if (!lamp) return;
     camera.aspect = width / height;
+    camera.clearViewOffset();
+    const stage = portrait ? null : options.getStage?.();
     if (portrait) {
       camera.position.set(0, 1.5, 7.4);
       lookAt.set(0, 1.02, 0);
       lamp.group.position.x = 0;
+    } else if (stage) {
+      const fit = fitNarrow({ width, height, stage, lamp: lamp.size, fieldOfView: FIELD_OF_VIEW });
+      camera.position.set(sway, 1.75, fit.distance);
+      lookAt.set(0, fit.targetHeight, 0);
+      lamp.group.position.x = 0;
+      camera.setViewOffset(width, height, 0, fit.shift, width, height);
     } else {
-      const narrow = width < NARROW;
-      camera.position.set(sway, 1.75, narrow ? 12.4 : 8.6);
-      lookAt.set(0, narrow ? 0.72 : 0.92, 0);
-      lamp.group.position.x = narrow ? 0.1 : Math.min(2.2, camera.aspect * 0.82);
+      camera.position.set(sway, 1.75, 8.6);
+      lookAt.set(0, 0.92, 0);
+      lamp.group.position.x = Math.min(2.2, camera.aspect * 0.82);
     }
     room.halo.position.x = lamp.group.position.x;
     camera.lookAt(lookAt);
@@ -228,10 +243,13 @@ export function createLampScene(
     const current = shadowsFor(litAmount).caster;
     const other = current === "sun" ? "bulb" : "sun";
     applyLighting();
+    // Sem a extensão não dá para esperar sem bloquear, e o Three.js avisa no console.
+    const parallel = renderer.getContext().getExtension("KHR_parallel_shader_compile") !== null;
     renderer.compile(scene, camera);
     for (const next of [other, current] as const) {
       setCaster(next);
-      await renderer.compileAsync(scene, camera);
+      if (parallel) await renderer.compileAsync(scene, camera);
+      else await new Promise((resolve) => setTimeout(resolve));
       if (disposed) return;
       setCaster(next);
       renderer.render(scene, camera);
@@ -274,12 +292,14 @@ export function createLampScene(
     );
   }
 
-  function reportCord() {
-    if (!options.onCordMove || !lamp) return;
-    if (!lamp.cord) return options.onCordMove(null);
-    const point = new Vector3(0, -0.65, 0);
-    lamp.cord.localToWorld(point).project(camera);
-    options.onCordMove({ x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height });
+  function reportAnchor() {
+    if (!options.onAnchorMove || !lamp) return;
+    const point = lamp.hintAnchor().project(camera);
+    options.onAnchorMove({
+      x: ((point.x + 1) / 2) * width,
+      y: ((1 - point.y) / 2) * height,
+      side: lamp.globe ? "left" : "right",
+    });
   }
 
   function draw(time: number) {
@@ -295,7 +315,7 @@ export function createLampScene(
     }
     applyLighting();
     renderer.render(scene, camera);
-    reportCord();
+    reportAnchor();
     if (!announced) {
       announced = true;
       options.onReady?.();
@@ -361,7 +381,7 @@ export function createLampScene(
       invalidate();
     },
     setTemperature(next) {
-      state = { ...state, kelvin: Math.min(KELVIN.max, Math.max(KELVIN.min, next)) };
+      state = { ...state, kelvin: next };
       invalidate();
     },
     setLit(lit) {
