@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { SIMULATOR } from "./tests/stripe/sessions";
 
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
@@ -50,6 +51,16 @@ export default defineConfig({
     {
       command: `npm run start -- --port ${port}`,
       url: baseURL,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        STRIPE_SECRET_KEY: SIMULATOR.secretKey,
+        STRIPE_WEBHOOK_SECRET: SIMULATOR.webhookSecret,
+        STRIPE_API_URL: SIMULATOR.url,
+      },
+    },
+    {
+      command: "npx tsx tests/stripe/start.ts",
+      port: SIMULATOR.port,
       reuseExistingServer: !process.env.CI,
     },
     {
