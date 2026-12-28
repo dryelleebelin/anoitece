@@ -156,6 +156,10 @@ export function Room({ catalog, initial }: RoomProps) {
 
         <strong className={styles.price}>{formatPrice(shape.priceCents)}</strong>
       </div>
+
+      <p className="visually-hidden" role="status">
+        {hintSeen && (lit ? "Luminária acesa" : "Luminária apagada")}
+      </p>
     </section>
   );
 }

@@ -26,6 +26,28 @@ test("as 12 combinações acendem e apagam", async ({ page }) => {
   }
 });
 
+test("funciona só com o teclado, em ordem lógica", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "O Safari só foca botões com a opção de acesso do sistema");
+  await page.goto("/");
+  const focused = page.locator(":focus");
+  const expected = ["Cogumelo", "Sino", "Lua", ...glazes];
+  for (const name of expected) {
+    await page.keyboard.press("Tab");
+    await expect(focused).toHaveAccessibleName(name);
+  }
+  await page.keyboard.press("Tab");
+  await expect(focused).toHaveAccessibleName(/^Luz/);
+  await page.keyboard.press("ArrowRight");
+  await expect(focused).toHaveAttribute("aria-valuetext", "2800 kelvin");
+  await page.keyboard.press("Tab");
+  await expect(focused).toHaveAccessibleName("Apagar");
+  await page.keyboard.press("Enter");
+  await expect(focused).toHaveAccessibleName("Acender");
+  await expect(page.getByRole("status")).toHaveText("Luminária apagada");
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("status")).toHaveText("Luminária acesa");
+});
+
 test("a combinação fica no endereço e volta igual ao recarregar", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Sino", exact: true }).click();
