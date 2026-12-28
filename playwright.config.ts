@@ -14,6 +14,8 @@ const chromiumWithGpu = {
 export default defineConfig({
   testDir: "tests",
   fullyParallel: true,
+  // Mais que isso, os navegadores disputam a placa de vídeo e os quadros param.
+  workers: 3,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",

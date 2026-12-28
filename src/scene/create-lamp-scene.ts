@@ -22,6 +22,7 @@ import {
   NARROW as NARROW_VIEW,
   WIDE as WIDE_VIEW,
 } from "./framing";
+import { createFrameMonitor } from "./frame-monitor";
 import { createLamp, type Lamp } from "./lamp";
 import { type GlazeColors, lightingFor, shadowsFor } from "./lighting";
 import { createMaterials } from "./materials";
@@ -50,6 +51,8 @@ export type LampSceneOptions = {
    * Com `null`, usa o enquadramento largo, com a peça à direita.
    */
   getStage?: () => { top: number; bottom: number } | null;
+  /** O aparelho não chega a 30 quadros por segundo nos primeiros segundos. */
+  onSlow?: () => void;
   onContextLost?: () => void;
   /** A cena desenhou o primeiro quadro e já pode aparecer. */
   onReady?: () => void;
@@ -157,6 +160,7 @@ export function createLampScene(
   let disposed = false;
   let ready = false;
   let announced = false;
+  const monitor = createFrameMonitor();
 
   const pointer = trackPointer(canvas, {
     parallax: !instant,
@@ -317,9 +321,15 @@ export function createLampScene(
       announced = true;
       options.onReady?.();
     }
+    if (elapsed && monitor.add(elapsed)) {
+      options.onSlow?.();
+      if (disposed) return;
+    }
     // Sem nada mudando, o laço para. `invalidate` recomeça.
-    previous = moving ? time : 0;
-    if (moving) invalidate();
+    // Ao abrir, desenha até saber se o aparelho dá conta.
+    const running = moving || (options.onSlow !== undefined && !monitor.measured);
+    previous = running ? time : 0;
+    if (running) invalidate();
   }
 
   function invalidate() {

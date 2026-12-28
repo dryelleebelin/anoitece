@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { LampScene, LampSceneOptions, LampSceneState } from "@/scene/create-lamp-scene";
-import { supportsScene } from "./supports-scene";
+import { rememberSlowDevice, supportsScene } from "./supports-scene";
 
 type Handlers = Required<Pick<LampSceneOptions, "onTap" | "onAnchorMove" | "getStage">>;
 
@@ -42,7 +42,11 @@ export function useLampScene(
         onAnchorMove: (point) => onAnchorMove(point),
         getStage: () => getStage(),
         onReady: () => setReady(true),
-        // A imagem pronta já está embaixo e assume o lugar.
+        // Nos dois casos, a imagem pronta já está embaixo e assume o lugar.
+        onSlow: () => {
+          rememberSlowDevice();
+          close();
+        },
         onContextLost: close,
       });
       sceneRef.current = scene;

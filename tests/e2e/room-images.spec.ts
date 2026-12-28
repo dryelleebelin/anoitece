@@ -86,6 +86,31 @@ test.describe("com WebGL", () => {
     expect(await downloaded()).toBe(false);
   });
 
+  // Lento, e tão lento que mal desenha.
+  for (const delay of [60, 250]) {
+    test(`aparelho lento (+${delay} ms) passa para as imagens`, async ({ page }) => {
+      await page.addInitScript((delay) => {
+        const original = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (callback) =>
+          window.setTimeout(() => original(callback), delay);
+      }, delay);
+      await page.goto("/");
+      test.skip(!(await hasFastWebgl(page)), "Navegador de teste sem aceleração de vídeo");
+
+      const canvas = page.locator("canvas");
+      await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
+      await expect(canvas).toHaveAttribute("data-ready", "false", { timeout: 20_000 });
+      await page.getByRole("button", { name: "Acender" }).click();
+      await expectLit(page, true);
+
+      const downloaded = openedScene(page);
+      await page.reload();
+      await page.waitForLoadState("networkidle");
+      // Na mesma visita, não baixa a cena de novo.
+      expect(await downloaded()).toBe(false);
+    });
+  }
+
   test("perder o WebGL no meio do uso mantém a sala funcionando", async ({ page }) => {
     await page.goto("/");
     test.skip(!(await hasFastWebgl(page)), "Navegador de teste sem aceleração de vídeo");
