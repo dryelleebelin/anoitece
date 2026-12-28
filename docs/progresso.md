@@ -2,7 +2,7 @@
 
 Atualize este arquivo ao fim de cada etapa. Só marque um item depois de rodar a verificação, e anote a prova ao lado (comando, número ou captura).
 
-**Situação atual:** etapa 0 concluída em 28/12/2026. Próxima: etapa 1.
+**Situação atual:** etapa 1 concluída em 28/12/2026. Próxima: etapa 2.
 
 ## Etapas
 
@@ -23,13 +23,14 @@ Seção 1 completa e plano aprovado.
 
 Next.js, TypeScript, lint, formatação, Vitest, Playwright e CI.
 
-- [ ] Commit: `chore: cria projeto Next.js com TypeScript estrito`
-- [ ] Commit: `test: configura Vitest e Playwright`
-- [ ] Commit: `ci: verifica tipos, lint, testes e build`
-- [ ] Portão: Tipos, lint, testes e build sem erro
-- [ ] Portão: Comparação visual com `referencia/`
-- [ ] Portão: Commits feitos e branch unida à `main` com `--no-ff`
-- [ ] Portão: Este arquivo atualizado
+- [x] Commit: `chore: cria projeto Next.js com TypeScript estrito`
+- [x] Commit: `test: configura Vitest e Playwright`
+- [x] Commit: `ci: verifica tipos, lint, testes e build`
+- [x] Portão: tipos, lint, 4 testes de unidade e build sem erro; Playwright 10/10 em Chromium, Firefox e WebKit, computador e celular
+- [x] Portão: comparação visual não se aplica ainda; só fontes, cores e margens da base
+- [x] Portão: Commits feitos e branch unida à `main` com `--no-ff`
+- [x] Portão: Este arquivo atualizado
+- [ ] CI verde no GitHub (depende do primeiro envio)
 
 ### 2. Cena 3D
 
