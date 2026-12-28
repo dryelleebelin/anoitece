@@ -2,7 +2,7 @@
 
 Atualize este arquivo ao fim de cada etapa. Só marque um item depois de rodar a verificação, e anote a prova ao lado (comando, número ou captura).
 
-**Situação atual:** etapa 6 concluída em 28/12/2026. Próxima: etapa 7.
+**Situação atual:** etapa 7 concluída em 28/12/2026. Próxima: etapa 8.
 
 ## Etapas
 
@@ -100,14 +100,14 @@ Sacola guardada no servidor, com quantidade.
 
 Desenvolva com a Stripe CLI ou com eventos assinados nos testes.
 
-- [ ] Commit: `feat: cria pedido e abre pagamento de teste`
-- [ ] Commit: `feat: confirma pagamento pelo webhook`
-- [ ] Commit: `test: garante confirmação única por evento`
-- [ ] Commit: `feat: mostra pedido com a peça acesa`
-- [ ] Portão: Tipos, lint, testes e build sem erro
-- [ ] Portão: Comparação visual com `referencia/`
-- [ ] Portão: Commits feitos e branch unida à `main` com `--no-ff`
-- [ ] Portão: Este arquivo atualizado
+- [x] Commit: `feat: cria pedido e abre pagamento de teste`
+- [x] Commit: `feat: confirma pagamento pelo webhook`
+- [x] Commit: `test: garante confirmação única por evento`
+- [x] Commit: `feat: mostra pedido com a peça acesa`
+- [x] Portão: tipos, lint, 101 testes de unidade, 41 com banco, build e testes no navegador, em Chromium, Firefox e WebKit
+- [x] Portão: Comparação visual com `referencia/`
+- [x] Portão: Commits feitos e branch unida à `main` com `--no-ff`
+- [x] Portão: Este arquivo atualizado
 
 ### 8. Refinamento
 
@@ -154,6 +154,8 @@ Encontrados ao testar em 28/12/2026:
 
 ## Limites conhecidos
 
+- O pagamento foi provado com um simulador local da API da Stripe e eventos assinados pela biblioteca oficial. Falta repetir com a Stripe em modo de teste, que depende da chave.
+- Na etapa 7, os testes no navegador passaram em mais de uma execução: com o computador na bateria, a suíte inteira de uma vez esgotou o tempo de 40 testes. Todos passaram ao repetir com menos navegadores.
 - Os testes com banco rodaram em um PostgreSQL 17 instalado à parte. O `compose.yml` ainda não foi executado: o Docker estava desligado.
 - O catálogo fica em cache por 5 minutos nas páginas. A sacola e o pedido leem sempre o preço atual.
 - As imagens prontas são geradas a 2700 K. Em outras temperaturas, a versão sem 3D ajusta a cor com um filtro: fica próxima da cena, não idêntica.
