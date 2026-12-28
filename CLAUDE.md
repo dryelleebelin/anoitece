@@ -1,0 +1,33 @@
+# Anoitece
+
+Loja fictícia de luminárias em que acender a peça faz anoitecer no site inteiro. Projeto de portfólio, com pagamento só em modo de teste.
+
+**Ao começar uma sessão nova, ou depois de resumir a conversa, leia `docs/especificacao.md` e `docs/progresso.md` antes de qualquer outra coisa.** A especificação está aprovada: não reabra decisões.
+
+## Comandos
+
+O projeto ainda não tem código. Os comandos entram aqui na etapa 1, depois de testados.
+
+## Como trabalhar
+
+- Siga as etapas de `docs/progresso.md` em ordem. Cada uma só termina com tipos, lint, testes e build sem erro, comparação visual com `referencia/`, commits feitos e progresso atualizado.
+- Pare e pergunte antes de criar conta, gastar dinheiro, fazer o primeiro envio ao GitHub, colocar no ar ou mudar o escopo.
+- Consulte a documentação da versão instalada antes de usar uma biblioteca.
+- Em regra de negócio, escreva o teste primeiro. Nunca apague, pule ou enfraqueça um teste para passar.
+- Só diga que funciona o que você rodou. Se não testou, diga.
+- Nada de `TODO`, texto "em breve", botão sem função ou dado inventado mostrado como real.
+
+## Código
+
+- Interface, documentação e commits em português do Brasil. Nomes no código em inglês.
+- TypeScript estrito, sem `any` sem justificativa. Preço sempre em centavos inteiros.
+- O total é calculado no servidor com os preços do banco. O pedido só vira `paid` pelo webhook ou por consulta à Stripe.
+- A cena 3D fica isolada em `src/scene/`. O React só chama a interface dela.
+- Não altere `referencia/`: é a base de comparação.
+
+## Git
+
+- Uma branch curta por etapa, unida à `main` com `--no-ff` depois do portão.
+- Conventional Commits em português, no presente, com uma mudança por commit. O teste vai junto da regra que ele prova.
+- Veja o `git diff` antes de cada commit. Nenhuma chave, senha ou `.env`: só `.env.example`, com os nomes.
+- Use a identidade do Git já configurada. Não reescreva histórico já enviado.
