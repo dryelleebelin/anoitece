@@ -1,0 +1,99 @@
+import type { Page } from "@playwright/test";
+import { expect, hasFastWebgl, test } from "./helpers";
+
+const litImage = (page: Page) => page.locator("[data-visible] img").last();
+
+/** Opacidade final da imagem acesa, depois da transição. */
+const expectLit = (page: Page, lit: boolean) =>
+  expect(page.locator("[data-visible]").last()).toHaveCSS("opacity", lit ? "1" : "0");
+
+const expectLoaded = (page: Page) =>
+  expect
+    .poll(() =>
+      page
+        .locator("picture img")
+        .evaluateAll((images) =>
+          images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0),
+        ),
+    )
+    .toBe(true);
+
+test.describe("sem WebGL", () => {
+  test("a imagem aparece antes do JavaScript", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/?forma=lua&esmalte=leite");
+    await expect(page.locator("picture img").first()).toBeVisible();
+    await expect(page.locator("picture img").first()).toHaveAttribute("src", /lua-leite-apagada/);
+    await context.close();
+  });
+
+  test("acender troca a imagem, pelo botão e pelo toque na peça", async ({ page }) => {
+    await page.goto("/");
+    await expectLoaded(page);
+    await expectLit(page, false);
+    await page.getByRole("button", { name: "Acender" }).click();
+    await expectLit(page, true);
+    await page.locator("canvas").click({ position: { x: 180, y: 330 } });
+    await expectLit(page, false);
+  });
+
+  test("trocar a peça mostra a imagem certa, sem acumular camadas", async ({ page }) => {
+    await page.goto("/");
+    for (const [shape, file] of [
+      ["Sino", "sino"],
+      ["Lua", "lua"],
+      ["Cogumelo", "cogumelo"],
+    ] as const) {
+      await page.getByRole("button", { name: shape, exact: true }).click();
+      await expect(litImage(page)).toHaveAttribute("src", new RegExp(`${file}-manteiga-acesa`));
+    }
+    await expect(page.locator("picture")).toHaveCount(2);
+    await expectLoaded(page);
+  });
+
+  test("a temperatura muda a cor da imagem", async ({ page }) => {
+    await page.goto("/?luz=4000");
+    await expect(page.locator("[data-visible]")).toHaveCSS("filter", /url/);
+    await page.goto("/");
+    await expect(page.locator("[data-visible]")).toHaveCSS("filter", "none");
+  });
+});
+
+test.describe("com WebGL", () => {
+  test.use({ webgl: true });
+  test.describe.configure({ mode: "serial" });
+
+  const openedScene = (page: Page) => {
+    const scripts: Promise<string>[] = [];
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "script") {
+        scripts.push(response.text().catch(() => ""));
+      }
+    });
+    return async () => (await Promise.all(scripts)).some((text) => text.includes("WebGLRenderer"));
+  };
+
+  test("economia de dados não baixa a cena", async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "connection", { value: { saveData: true } }),
+    );
+    const downloaded = openedScene(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Acender" }).click();
+    await expectLit(page, true);
+    await page.waitForLoadState("networkidle");
+    expect(await downloaded()).toBe(false);
+  });
+
+  test("perder o WebGL no meio do uso mantém a sala funcionando", async ({ page }) => {
+    await page.goto("/");
+    test.skip(!(await hasFastWebgl(page)), "Navegador de teste sem aceleração de vídeo");
+    const canvas = page.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
+    await canvas.dispatchEvent("webglcontextlost");
+    await expect(canvas).toHaveAttribute("data-ready", "false");
+    await page.getByRole("button", { name: "Acender" }).click();
+    await expectLit(page, true);
+  });
+});

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
-import { supportsScene } from "./supports-scene";
 import type { LampScene, LampSceneOptions, LampSceneState } from "@/scene/create-lamp-scene";
+import { supportsScene } from "./supports-scene";
 
 type Handlers = Required<Pick<LampSceneOptions, "onTap" | "onAnchorMove" | "getStage">>;
 
@@ -24,9 +24,17 @@ export function useLampScene(
     if (!canvas || !supportsScene()) return;
     let active = true;
     let observer: ResizeObserver | null = null;
+    const close = () => {
+      active = false;
+      observer?.disconnect();
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
+      setReady(false);
+    };
 
     // O Three.js só é baixado depois da primeira pintura.
-    void import("@/scene/create-lamp-scene").then(({ createLampScene }) => {
+    const open = async () => {
+      const { createLampScene } = await import("@/scene/create-lamp-scene");
       if (!active) return;
       const scene = createLampScene(canvas, initialState(), {
         reducedMotion,
@@ -34,19 +42,17 @@ export function useLampScene(
         onAnchorMove: (point) => onAnchorMove(point),
         getStage: () => getStage(),
         onReady: () => setReady(true),
+        // A imagem pronta já está embaixo e assume o lugar.
+        onContextLost: close,
       });
       sceneRef.current = scene;
       observer = new ResizeObserver(() => scene.resize());
       observer.observe(canvas);
-    });
-
-    return () => {
-      active = false;
-      observer?.disconnect();
-      sceneRef.current?.dispose();
-      sceneRef.current = null;
-      setReady(false);
     };
+    // Sem a cena, por falha de rede ou de WebGL, a sala continua com as imagens.
+    open().catch(close);
+
+    return close;
   }, [canvasRef, reducedMotion]);
 
   const { shape, glaze, kelvin, lit } = state;

@@ -46,6 +46,15 @@ export const test = base.extend<Options>({
 
 export { expect };
 
+/** O CI não tem placa de vídeo, e lá a loja usa as imagens prontas, como deve. */
+export const hasFastWebgl = (page: Page) =>
+  page.evaluate(
+    () =>
+      document
+        .createElement("canvas")
+        .getContext("webgl2", { failIfMajorPerformanceCaveat: true }) !== null,
+  );
+
 export async function expectAccessible(page: Page) {
   // A transição de cor faria o axe medir um contraste que dura meio segundo.
   await page.evaluate(() =>
