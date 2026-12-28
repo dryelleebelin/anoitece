@@ -2,24 +2,45 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
+const sceneURL = "http://127.0.0.1:3101/scripts/scene-page/index.html";
+const gpu = { args: ["--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] };
 
 export default defineConfig({
-  testDir: "tests/e2e",
+  testDir: "tests",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL, locale: "pt-BR", trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", use: devices["Desktop Chrome"] },
-    { name: "firefox", use: devices["Desktop Firefox"] },
-    { name: "webkit", use: devices["Desktop Safari"] },
-    { name: "chromium-celular", use: devices["Pixel 7"] },
-    { name: "webkit-celular", use: devices["iPhone 14"] },
+    {
+      name: "cena",
+      testDir: "tests/scene",
+      // Sem placa de vídeo, como no CI, o WebGL roda por software e demora mais.
+      timeout: 90_000,
+      use: {
+        ...devices["Desktop Chrome"],
+        channel: "chromium",
+        launchOptions: gpu,
+        baseURL: sceneURL,
+      },
+    },
+    { name: "chromium", testDir: "tests/e2e", use: devices["Desktop Chrome"] },
+    { name: "firefox", testDir: "tests/e2e", use: devices["Desktop Firefox"] },
+    { name: "webkit", testDir: "tests/e2e", use: devices["Desktop Safari"] },
+    { name: "chromium-celular", testDir: "tests/e2e", use: devices["Pixel 7"] },
+    { name: "webkit-celular", testDir: "tests/e2e", use: devices["iPhone 14"] },
   ],
-  webServer: {
-    command: `npm run start -- --port ${port}`,
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: `npm run start -- --port ${port}`,
+      url: baseURL,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: "npx vite --config scripts/scene-page/vite.config.ts --port 3101 --strictPort",
+      url: sceneURL,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

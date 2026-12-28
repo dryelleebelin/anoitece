@@ -144,6 +144,7 @@ export function createLampScene(
 
   let frame = 0;
   let previous = 0;
+  let onScreen = true;
   let disposed = false;
   let ready = false;
   let announced = false;
@@ -306,15 +307,30 @@ export function createLampScene(
   }
 
   function invalidate() {
-    if (disposed || !ready || frame) return;
+    if (disposed || !ready || frame || !onScreen || document.hidden) return;
     frame = requestAnimationFrame(draw);
   }
 
+  function pause() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    previous = 0;
+  }
+
+  const visibility = new IntersectionObserver(([entry]) => {
+    onScreen = entry?.isIntersecting ?? true;
+    if (onScreen) invalidate();
+    else pause();
+  });
+  const onVisibilityChange = () => (document.hidden ? pause() : invalidate());
   const onContextLost = (event: Event) => {
     event.preventDefault();
+    pause();
     options.onContextLost?.();
   };
 
+  visibility.observe(canvas);
+  document.addEventListener("visibilitychange", onVisibilityChange);
   canvas.addEventListener("webglcontextlost", onContextLost);
 
   function resize() {
@@ -357,7 +373,9 @@ export function createLampScene(
     resize,
     dispose() {
       disposed = true;
-      cancelAnimationFrame(frame);
+      pause();
+      visibility.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       pointer.dispose();
       lamp?.dispose();
