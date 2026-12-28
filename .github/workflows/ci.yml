@@ -32,10 +32,38 @@ jobs:
       - run: npm ci
       - run: ${{ matrix.check.run }}
 
+  banco:
+    name: Testes com banco
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services: &postgres
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: anoitece
+          POSTGRES_PASSWORD: anoitece
+          POSTGRES_DB: anoitece
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U anoitece" --health-interval 2s --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgres://anoitece:anoitece@localhost:5432/anoitece_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:db
+
   e2e:
     name: Build e navegador (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services: *postgres
+    env:
+      DATABASE_URL: postgres://anoitece:anoitece@localhost:5432/anoitece
     strategy:
       fail-fast: false
       matrix:
@@ -48,6 +76,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run db:setup
       - run: npx playwright install --with-deps ${{ startsWith(matrix.project, 'webkit') && 'webkit' || matrix.project == 'firefox' && 'firefox' || 'chromium' }}
       - run: npx playwright test --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v7

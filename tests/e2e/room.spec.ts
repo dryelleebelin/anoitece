@@ -11,10 +11,11 @@ test("as 12 combinações acendem e apagam", async ({ page }) => {
   // São 48 cliques em sequência.
   test.slow();
   await page.goto("/");
+  const room = page.getByRole("region", { name: "Sala" });
   for (const shape of shapes) {
     await page.getByRole("button", { name: shape.name, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(shape.name);
-    await expect(page.getByText(shape.price)).toBeVisible();
+    await expect(room.getByText(shape.price)).toBeVisible();
     for (const glaze of glazes) {
       await page.getByRole("button", { name: glaze, exact: true }).click();
       const lamp = `Luminária ${shape.name} em esmalte ${glaze.toLowerCase()} sobre uma mesa`;
@@ -30,7 +31,7 @@ test("funciona só com o teclado, em ordem lógica", async ({ page, browserName 
   test.skip(browserName === "webkit", "O Safari só foca botões com a opção de acesso do sistema");
   await page.goto("/");
   const focused = page.locator(":focus");
-  const expected = ["Cogumelo", "Sino", "Lua", ...glazes];
+  const expected = ["Coleção", "Oficina", "Cogumelo", "Sino", "Lua", ...glazes];
   for (const name of expected) {
     await page.keyboard.press("Tab");
     await expect(focused).toHaveAccessibleName(name);
@@ -80,14 +81,16 @@ for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {
       const problems = await page.evaluate(() => {
         const found: string[] = [];
         if (document.documentElement.scrollWidth > window.innerWidth) found.push("rolagem lateral");
-        const boxes = [...document.querySelectorAll<HTMLElement>("h1, p, button, label, strong")]
+        const boxes = [
+          ...document.querySelectorAll<HTMLElement>("h1, h2, p, a, dt, dd, button, label, strong"),
+        ]
           .filter((element) => element.offsetParent && !element.matches(".visually-hidden"))
           .map((element) => ({ element, box: element.getBoundingClientRect() }));
         for (const { element, box } of boxes) {
           const label = element.textContent || element.ariaLabel;
           if (box.left < 0 || box.right > window.innerWidth + 0.5) found.push(`fora: ${label}`);
           if (element.scrollWidth > element.clientWidth + 1) found.push(`cortado: ${label}`);
-          if (element.matches("button") && (box.width < 44 || box.height < 44)) {
+          if (element.matches("button, nav a") && (box.width < 44 || box.height < 44)) {
             found.push(`alvo pequeno: ${label}`);
           }
         }

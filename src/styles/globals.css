@@ -9,6 +9,22 @@
   --gutter: 40px;
 }
 
+/*
+ * A noite é a cor da parede quase sem luz, como na cena. Fica em cada elemento que troca
+ * o esmalte, para a conta usar as cores dele.
+ */
+:root,
+[data-lit] {
+  --night: color-mix(in srgb, var(--ink) 88%, var(--wall));
+}
+
+@supports (color: oklch(from red l c h)) {
+  :root,
+  [data-lit] {
+    --night: oklch(from var(--wall) 0.2 calc(c * 0.55) h);
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -19,13 +35,18 @@
 }
 
 html {
+  background: var(--wall);
+  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
+html[data-night] {
+  background: var(--night);
+}
+
 body {
   overflow-x: clip;
-  background: var(--wall);
   color: var(--ink);
   font: 500 1rem/1.5 var(--font-ui);
   -webkit-font-smoothing: antialiased;
@@ -88,6 +109,10 @@ svg {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {

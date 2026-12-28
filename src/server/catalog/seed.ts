@@ -9,6 +9,7 @@ export const seedCatalog: Catalog = {
       priceCents: 129_000,
       heightCm: 42,
       widthCm: 46,
+      weightGrams: 3100,
     },
     {
       id: "sino",
@@ -17,6 +18,7 @@ export const seedCatalog: Catalog = {
       priceCents: 148_000,
       heightCm: 48,
       widthCm: 40,
+      weightGrams: 3600,
     },
     {
       id: "lua",
@@ -25,6 +27,7 @@ export const seedCatalog: Catalog = {
       priceCents: 169_000,
       heightCm: 38,
       widthCm: 36,
+      weightGrams: 2900,
     },
   ],
   glazes: [

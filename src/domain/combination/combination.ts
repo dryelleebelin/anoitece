@@ -24,23 +24,56 @@ export function normalizeKelvin(value: number): number {
   return Math.min(LIGHT_RANGE.max, Math.max(LIGHT_RANGE.min, stepped));
 }
 
+/** O que foi pedido, senão o inicial, senão o primeiro que existir. */
+function choose<Id extends string>(
+  options: readonly { id: Id }[],
+  wanted: string | undefined,
+  initial: Id,
+): Id {
+  const found =
+    options.find(({ id }) => id === wanted) ??
+    options.find(({ id }) => id === initial) ??
+    options[0];
+  if (!found) throw new Error("Catálogo vazio");
+  return found.id;
+}
+
 /** Lê a combinação do endereço. O que não existe no catálogo volta ao valor inicial. */
 export function parseCombination(query: Record<string, QueryValue>, catalog: Catalog): Combination {
-  const shape = catalog.shapes.find(({ id }) => id === first(query.forma));
-  const glaze = catalog.glazes.find(({ id }) => id === first(query.esmalte));
+  const shape = choose(catalog.shapes, first(query.forma), DEFAULT_COMBINATION.shape);
+  const glaze = choose(catalog.glazes, first(query.esmalte), DEFAULT_COMBINATION.glaze);
   const kelvin = first(query.luz);
   return {
-    shape: shape?.id ?? DEFAULT_COMBINATION.shape,
-    glaze: glaze?.id ?? DEFAULT_COMBINATION.glaze,
+    shape,
+    glaze,
     kelvin: normalizeKelvin(kelvin ? Number(kelvin) : NaN),
   };
 }
 
-export function combinationQuery({ shape, glaze, kelvin }: Combination): string {
+function queryText(values: Record<string, string | undefined>): string {
   const query = new URLSearchParams();
-  if (shape !== DEFAULT_COMBINATION.shape) query.set("forma", shape);
-  if (glaze !== DEFAULT_COMBINATION.glaze) query.set("esmalte", glaze);
-  if (kelvin !== DEFAULT_COMBINATION.kelvin) query.set("luz", String(kelvin));
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined) query.set(name, value);
+  }
   const text = query.toString();
   return text ? `?${text}` : "";
+}
+
+const finishValues = ({ glaze, kelvin }: Combination) => ({
+  esmalte: glaze === DEFAULT_COMBINATION.glaze ? undefined : glaze,
+  luz: kelvin === DEFAULT_COMBINATION.kelvin ? undefined : String(kelvin),
+});
+
+/** Endereço da página inicial. O que já é o inicial não aparece. */
+export function combinationQuery(combination: Combination): string {
+  const { shape } = combination;
+  return queryText({
+    forma: shape === DEFAULT_COMBINATION.shape ? undefined : shape,
+    ...finishValues(combination),
+  });
+}
+
+/** Endereço próprio da peça, em que a forma faz parte do caminho. */
+export function combinationPath(combination: Combination): string {
+  return `/luminaria/${combination.shape}${queryText(finishValues(combination))}`;
 }

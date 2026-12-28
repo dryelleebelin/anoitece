@@ -6,17 +6,6 @@
   min-height: 620px;
   overflow: hidden;
   padding-inline: var(--gutter);
-  background: var(--wall);
-  color: var(--ink);
-  transition:
-    background 0.9s,
-    color 0.6s;
-}
-
-.room[data-lit="true"] {
-  background: color-mix(in srgb, var(--ink) 88%, var(--wall));
-  color: var(--lit-text);
-  transition-duration: 0.6s;
 }
 
 .canvas {
@@ -32,6 +21,22 @@
 
 .canvas[data-ready="true"] {
   opacity: 1;
+}
+
+.nav {
+  display: flex;
+  gap: 30px;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 
 .header,
@@ -60,6 +65,10 @@
 .intro {
   margin-top: max(0px, calc(17vh - 88px));
   pointer-events: none;
+}
+
+.intro h1:focus {
+  outline: none;
 }
 
 .intro h1 {
