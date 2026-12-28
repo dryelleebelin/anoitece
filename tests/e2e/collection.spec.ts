@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { expect, test } from "./helpers";
+import { expect, expectAccessible, test } from "./helpers";
 
 const litOpacity = (link: Locator) =>
   link
@@ -66,4 +66,31 @@ test("acender anoitece a página inteira", async ({ page }) => {
   await page.getByRole("button", { name: "Acender" }).click();
   await expect.poll(lightness).toBeLessThan(60);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#1d1230");
+});
+
+test("cada peça tem endereço, título e descrição próprios", async ({ page }) => {
+  await page.goto("/luminaria/sino?esmalte=tomate&luz=3000");
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+  await expect(page).toHaveTitle("Sino, luminária de cerâmica | Anoitece");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /48 cm de altura por 40 cm/,
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/luminaria\/sino$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sino");
+  await expect(page.getByLabel(/^Luz/)).toHaveValue("3000");
+
+  await page.getByRole("button", { name: "Lua", exact: true }).click();
+  await expect(page).toHaveURL("/luminaria/lua?esmalte=tomate&luz=3000");
+  await expect(page).toHaveTitle("Lua, luminária de cerâmica | Anoitece");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lua");
+  await expect(page.getByText("Marca fictícia")).toBeVisible();
+});
+
+test("a página da peça é acessível, apagada e acesa", async ({ page }) => {
+  await page.goto("/luminaria/lua?esmalte=leite");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Acender" }).click();
+  await expectAccessible(page);
 });
