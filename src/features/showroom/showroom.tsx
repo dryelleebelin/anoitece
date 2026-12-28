@@ -1,12 +1,15 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CartLine, summarize } from "@/domain/cart/cart";
 import type { Catalog } from "@/domain/catalog/types";
 import {
   type Combination,
   combinationPath,
   combinationQuery,
 } from "@/domain/combination/combination";
+import { Bag } from "@/features/bag/bag";
+import { useCart } from "@/features/bag/use-cart";
 import { Collection } from "@/features/collection/collection";
 import { productTitle } from "@/features/product/metadata";
 import { Room } from "@/features/room/room";
@@ -18,14 +21,17 @@ const URL_DELAY = 200;
 type ShowroomProps = {
   catalog: Catalog;
   initial: Combination;
+  initialCart: CartLine[];
   /** Na página de uma peça, a forma faz parte do caminho. Na inicial, da busca. */
   page: "home" | "product";
 };
 
 /** A página inteira é a sala: a peça escolhida e a luz valem para tudo que está nela. */
-export function Showroom({ catalog, initial, page }: ShowroomProps) {
+export function Showroom({ catalog, initial, initialCart, page }: ShowroomProps) {
   const [combination, setCombination] = useState(initial);
   const [lit, setLit] = useState(false);
+  const [bagOpen, setBagOpen] = useState(false);
+  const cart = useCart(initialCart);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   const shape = catalog.shapes.find(({ id }) => id === combination.shape);
@@ -34,6 +40,27 @@ export function Showroom({ catalog, initial, page }: ShowroomProps) {
 
   const choose = (change: Partial<Combination>) =>
     setCombination((current) => ({ ...current, ...change }));
+
+  const addToBag = () => {
+    cart.add({
+      shapeId: shape.id,
+      shapeName: shape.name,
+      glazeId: glaze.id,
+      glazeName: glaze.name,
+      kelvin: combination.kelvin,
+      quantity: 1,
+      unitPriceCents: shape.priceCents,
+      seenPriceCents: shape.priceCents,
+      available: true,
+    });
+    setBagOpen(true);
+  };
+
+  const openBag = () => {
+    setBagOpen(true);
+    // Outra aba ou o catálogo podem ter mudado desde a última leitura.
+    cart.refresh();
+  };
 
   const bringToRoom = (change: Partial<Combination>) => {
     choose(change);
@@ -84,6 +111,9 @@ export function Showroom({ catalog, initial, page }: ShowroomProps) {
           titleRef={titleRef}
           onChoose={choose}
           onSwitch={setLit}
+          bagCount={summarize(cart.lines).count}
+          onOpenBag={openBag}
+          onAdd={addToBag}
         />
         <Collection catalog={catalog} onChoose={bringToRoom} />
         <Workshop shape={shape} />
@@ -92,6 +122,15 @@ export function Showroom({ catalog, initial, page }: ShowroomProps) {
         <p className={styles.name}>Anoitece</p>
         <p>Marca fictícia, criada como estudo. Nenhum pagamento é real.</p>
       </footer>
+      <Bag
+        open={bagOpen}
+        lines={cart.lines}
+        problem={cart.problem}
+        lit={lit}
+        onClose={() => setBagOpen(false)}
+        onQuantity={cart.setQuantity}
+        onRemove={cart.remove}
+      />
     </div>
   );
 }

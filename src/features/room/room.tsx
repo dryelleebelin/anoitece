@@ -6,6 +6,7 @@ import { type Combination, LIGHT_RANGE } from "@/domain/combination/combination"
 import { formatPrice } from "@/domain/money/format";
 import { NARROW_QUERY } from "@/features/lamp-image/files";
 import { LampImage } from "@/features/lamp-image/lamp-image";
+import action from "@/styles/action.module.css";
 import { Hint, type HintHandle } from "./hint";
 import styles from "./room.module.css";
 import { useLampScene } from "./use-lamp-scene";
@@ -20,6 +21,9 @@ type RoomProps = {
   titleRef: Ref<HTMLHeadingElement>;
   onChoose: (change: Partial<Combination>) => void;
   onSwitch: (lit: boolean) => void;
+  bagCount: number;
+  onOpenBag: () => void;
+  onAdd: () => void;
 };
 
 export function Room({
@@ -31,6 +35,9 @@ export function Room({
   titleRef,
   onChoose,
   onSwitch,
+  bagCount,
+  onOpenBag,
+  onAdd,
 }: RoomProps) {
   const [hintSeen, setHintSeen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -80,6 +87,9 @@ export function Room({
         <nav className={styles.nav} aria-label="Principal">
           <a href="#colecao">Coleção</a>
           <a href="#oficina">Oficina</a>
+          <button type="button" onClick={onOpenBag}>
+            Sacola <span className={styles.count}>{bagCount}</span>
+          </button>
         </nav>
       </header>
 
@@ -160,7 +170,12 @@ export function Room({
           {lit ? "Apagar" : "Acender"}
         </button>
 
-        <strong className={styles.price}>{formatPrice(shape.priceCents)}</strong>
+        <div className={styles.purchase}>
+          <strong>{formatPrice(shape.priceCents)}</strong>
+          <button type="button" className={action.action} onClick={onAdd}>
+            Pôr na sacola
+          </button>
+        </div>
       </div>
 
       <p className="visually-hidden" role="status">

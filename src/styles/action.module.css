@@ -1,0 +1,26 @@
+/* O botão principal: um só por tela. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 0 28px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--wall);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.5s,
+    color 0.5s,
+    transform 0.2s;
+}
+
+.action:active {
+  transform: scale(0.97);
+}
+
+:global([data-lit="true"]) .action {
+  background: var(--lit-action);
+  color: var(--lit-action-text);
+}

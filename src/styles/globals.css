@@ -37,8 +37,14 @@
 html {
   background: var(--wall);
   scroll-behavior: smooth;
+  /* A página não anda para o lado quando a sacola trava a rolagem. */
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 html[data-night] {
