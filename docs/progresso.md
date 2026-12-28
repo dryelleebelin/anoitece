@@ -2,7 +2,7 @@
 
 Atualize este arquivo ao fim de cada etapa. Só marque um item depois de rodar a verificação, e anote a prova ao lado (comando, número ou captura).
 
-**Situação atual:** etapa 1 concluída em 28/12/2026. Próxima: etapa 2.
+**Situação atual:** etapa 2 concluída em 28/12/2026. Próxima: etapa 3.
 
 ## Etapas
 
@@ -36,15 +36,15 @@ Next.js, TypeScript, lint, formatação, Vitest, Playwright e CI.
 
 Módulo isolado com as três formas, os quatro esmaltes, a temperatura e o acender. Portão extra: comparação da luz com a referência, acesa e apagada, nas três formas.
 
-- [ ] Commit: `feat: cria cena com as três luminárias`
-- [ ] Commit: `feat: acende cúpula com luz e sombra`
-- [ ] Commit: `feat: ajusta temperatura da luz`
-- [ ] Commit: `perf: pausa cena fora da tela`
-- [ ] Portão extra: luz comparada com a referência, acesa e apagada, nas três formas
-- [ ] Portão: Tipos, lint, testes e build sem erro
-- [ ] Portão: Comparação visual com `referencia/`
-- [ ] Portão: Commits feitos e branch unida à `main` com `--no-ff`
-- [ ] Portão: Este arquivo atualizado
+- [x] Commit: `feat: cria cena com as três luminárias`
+- [x] Commit: `feat: acende cúpula com luz e sombra`
+- [x] Commit: `feat: ajusta temperatura da luz`
+- [x] Commit: `perf: pausa cena fora da tela`
+- [x] Portão extra: `npm run compare:light` em 12 casos; diferença média de 0,8 a 1,7 em 255 em 1280 × 900
+- [x] Portão: tipos, lint, 19 testes de unidade, build e 16 testes no navegador sem erro
+- [x] Portão: Comparação visual com `referencia/`
+- [x] Portão: Commits feitos e branch unida à `main` com `--no-ff`
+- [x] Portão: Este arquivo atualizado
 
 ### 3. Sala
 
@@ -120,10 +120,10 @@ Já listados na especificação:
 
 Encontrados ao testar em 28/12/2026:
 
-- [ ] No Sino, a ponta do fio atravessa a cúpula e aparece como um ponto escuro (etapa 2)
-- [ ] O console registra erros `GL_INVALID_OPERATION` de saída ausente no fragment shader. Suspeita, a confirmar: o material `nada`, que só descarta pixels (etapa 2)
+- [x] No Sino, a ponta do fio atravessa a cúpula e aparece como um ponto escuro (etapa 2)
+- [x] O console registrava erros `GL_INVALID_OPERATION`. Vinham do material que só descarta pixels; a cena nova não usa esse recurso (etapa 2)
 - [ ] Em 390 px, o topo do Sino encosta no fim da descrição (etapa 3)
-- [ ] Em 390 px, a borda da mesa passa por trás do rótulo da luz (etapa 3)
+- [x] Em 390 px, a borda da mesa passa por trás do rótulo da luz (corrigido na etapa 2: a mesa desce até o fim da tela)
 - [ ] O título "Passe a mão e elas acendem" não descreve o gesto em tela de toque (etapa 5)
 - [ ] O desenho técnico não está em escala: a largura e a altura do Cogumelo usam proporções diferentes, 19,2 e 20,9 cm por unidade (etapa 5)
 - [ ] A sacola vazia mostra "Total R$ 0" (etapa 6)
