@@ -14,14 +14,19 @@
     "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test": "vitest run --project unidade",
+    "test:coverage": "vitest run --project unidade --coverage",
     "test:e2e": "playwright test",
     "compare:light": "tsx scripts/compare-light.ts",
-    "images": "tsx scripts/images.ts"
+    "images": "tsx scripts/images.ts",
+    "test:db": "vitest run --project banco",
+    "db:generate": "drizzle-kit generate",
+    "db:setup": "tsx --env-file-if-exists=.env.local scripts/db-setup.ts"
   },
   "dependencies": {
+    "drizzle-orm": "0.45.4",
     "next": "16.5.3",
+    "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.188.0"
@@ -30,10 +35,12 @@
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.188.0",
     "@vitest/coverage-v8": "5.1.2",
+    "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "10.2.0",
@@ -44,5 +51,10 @@
     "vite": "8.4.6",
     "vitest": "5.1.2"
   },
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.28.2"
+    }
+  }
 }

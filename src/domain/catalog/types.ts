@@ -7,6 +7,7 @@ export type Shape = {
   priceCents: number;
   heightCm: number;
   widthCm: number;
+  weightGrams: number;
 };
 
 export type GlazeId = "manteiga" | "tomate" | "anil" | "leite";
