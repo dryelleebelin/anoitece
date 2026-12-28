@@ -2,7 +2,7 @@
 
 Atualize este arquivo ao fim de cada etapa. Só marque um item depois de rodar a verificação, e anote a prova ao lado (comando, número ou captura).
 
-**Situação atual:** etapa 4 concluída em 28/12/2026. Próxima: etapa 5.
+**Situação atual:** etapa 5 concluída em 28/12/2026. Próxima: etapa 6.
 
 ## Etapas
 
@@ -75,14 +75,14 @@ As 24 combinações em arquivo e a sala que funciona sem WebGL.
 
 Esquema, migrações, dados iniciais, coleção, oficina e página da peça.
 
-- [ ] Commit: `feat: adiciona esquema e migrações do banco`
-- [ ] Commit: `feat: carrega catálogo do banco`
-- [ ] Commit: `feat: cria coleção e desenho técnico`
-- [ ] Commit: `feat: cria página de cada peça`
-- [ ] Portão: Tipos, lint, testes e build sem erro
-- [ ] Portão: Comparação visual com `referencia/`
-- [ ] Portão: Commits feitos e branch unida à `main` com `--no-ff`
-- [ ] Portão: Este arquivo atualizado
+- [x] Commit: `feat: adiciona esquema e migrações do banco`
+- [x] Commit: `feat: carrega catálogo do banco`
+- [x] Commit: `feat: cria coleção e desenho técnico`
+- [x] Commit: `feat: cria página de cada peça`
+- [x] Portão: tipos, lint, 54 testes de unidade, 4 com banco, build e 126 testes no navegador, em Chromium, Firefox e WebKit
+- [x] Portão: Comparação visual com `referencia/`
+- [x] Portão: Commits feitos e branch unida à `main` com `--no-ff`
+- [x] Portão: Este arquivo atualizado
 
 ### 6. Sacola
 
@@ -148,12 +148,14 @@ Encontrados ao testar em 28/12/2026:
 - [x] O console registrava erros `GL_INVALID_OPERATION`. Vinham do material que só descarta pixels; a cena nova não usa esse recurso (etapa 2)
 - [x] Em 390 px, o topo do Sino encosta no fim da descrição (etapa 3)
 - [x] Em 390 px, a borda da mesa passa por trás do rótulo da luz (corrigido na etapa 2: a mesa desce até o fim da tela)
-- [ ] O título "Passe a mão e elas acendem" não descreve o gesto em tela de toque (etapa 5)
-- [ ] O desenho técnico não está em escala: a largura e a altura do Cogumelo usam proporções diferentes, 19,2 e 20,9 cm por unidade (etapa 5)
+- [x] O título "Passe a mão e elas acendem" não descreve o gesto em tela de toque (etapa 5)
+- [x] O desenho técnico não está em escala: a largura e a altura do Cogumelo usam proporções diferentes, 19,2 e 20,9 cm por unidade (etapa 5)
 - [ ] A sacola vazia mostra "Total R$ 0" (etapa 6)
 
 ## Limites conhecidos
 
+- Os testes com banco rodaram em um PostgreSQL 17 instalado à parte. O `compose.yml` ainda não foi executado: o Docker estava desligado.
+- O catálogo fica em cache por 5 minutos nas páginas. A sacola e o pedido leem sempre o preço atual.
 - As imagens prontas são geradas a 2700 K. Em outras temperaturas, a versão sem 3D ajusta a cor com um filtro: fica próxima da cena, não idêntica.
 - A troca por lentidão foi provada com quadros atrasados de propósito, a cerca de 15 e 4 por segundo. Em celular real, falta testar.
 - O Firefox registra avisos de desempenho sobre texturas internas do Three.js ("lazy initialization") e sobre a pré-carga das fontes. Não afetam o uso e não dependem do nosso código. Os testes ignoram só esses dois textos.
