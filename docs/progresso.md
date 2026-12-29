@@ -167,7 +167,7 @@ Encontrados na etapa 8:
 - Zoom de 200% foi conferido a partir de janelas de 768 px, o que dá 384 px de largura útil. O desenho vai até 320 px, o limite da WCAG.
 - O projeto usa o driver `pg` também com a Neon, no lugar do driver de WebSocket: aceita transações interativas e é o mesmo dos testes.
 
-- O pagamento foi provado com um simulador local da API da Stripe e eventos assinados pela biblioteca oficial. Falta repetir com a Stripe em modo de teste, que depende da chave.
+- O pagamento foi provado com um simulador local da API da Stripe e eventos assinados pela biblioteca oficial. Em 29/12/2026, a compra também passou na página da Stripe em modo de teste, nesta máquina, com chave restrita (`rk_test_`): duas peças por R$ 2.980,00, cartão recusado e depois aprovado, até "Pedido pago". A confirmação veio da consulta do servidor. O webhook enviado pela própria Stripe ainda não foi testado.
 - Na etapa 7, os testes no navegador passaram em mais de uma execução: com o computador na bateria, a suíte inteira de uma vez esgotou o tempo de 40 testes. Todos passaram ao repetir com menos navegadores.
 - Os testes com banco rodaram em um PostgreSQL 17 instalado à parte. O `compose.yml` ainda não foi executado: o Docker estava desligado.
 - O catálogo fica em cache por 5 minutos nas páginas. A sacola e o pedido leem sempre o preço atual.
