@@ -11,6 +11,21 @@ import styles from "./lamp-page.module.css";
 /** Não vem do banco: as páginas de erro precisam abrir mesmo quando ele não responde. */
 const DEFAULT_GLAZE = { id: DEFAULT_COMBINATION.glaze, wall: "#bda6d6", ink: "#1d1230" };
 
+/** Quantas peças cabem na sala ao mesmo tempo. As outras aparecem no resumo. */
+const MAX_LAMPS = 3;
+
+export type PageLamp = {
+  shape: ShapeId;
+  glaze: Pick<Glaze, "id" | "wall" | "ink">;
+  kelvin: number;
+};
+
+const DEFAULT_LAMP: PageLamp = {
+  shape: DEFAULT_COMBINATION.shape,
+  glaze: DEFAULT_GLAZE,
+  kelvin: LIGHT_RANGE.initial,
+};
+
 type LampPageProps = {
   title: string;
   text: string;
@@ -20,9 +35,8 @@ type LampPageProps = {
   actions?: ReactNode;
   /** O que mais a página tem, no fim da coluna. */
   children?: ReactNode;
-  shape?: ShapeId;
-  glaze?: Pick<Glaze, "id" | "wall" | "ink">;
-  kelvin?: number;
+  /** A primeira dá as cores da página. */
+  lamps?: PageLamp[];
   lit?: boolean;
 };
 
@@ -33,12 +47,21 @@ export function LampPage({
   problem,
   actions,
   children,
-  shape = DEFAULT_COMBINATION.shape,
-  glaze = DEFAULT_GLAZE,
-  kelvin = LIGHT_RANGE.initial,
+  lamps = [DEFAULT_LAMP],
   lit = false,
 }: LampPageProps) {
-  const { wall, ink } = glaze;
+  const { wall, ink } = (lamps[0] ?? DEFAULT_LAMP).glaze;
+  const shown = lamps
+    .slice(0, MAX_LAMPS)
+    .map(({ shape, glaze, kelvin }) => (
+      <LampImage
+        key={`${shape}-${glaze.id}-${kelvin}`}
+        shape={shape}
+        glaze={glaze.id}
+        lit={lit}
+        kelvin={kelvin}
+      />
+    ));
 
   useEffect(() => {
     const root = document.documentElement;
@@ -57,7 +80,15 @@ export function LampPage({
     >
       <main className={styles.page}>
         <div className={styles.scene}>
-          <LampImage shape={shape} glaze={glaze.id} lit={lit} kelvin={kelvin} />
+          {shown.length > 1 ? (
+            <div className={styles.stack}>
+              {shown.map((lamp) => (
+                <div key={lamp.key}>{lamp}</div>
+              ))}
+            </div>
+          ) : (
+            shown
+          )}
         </div>
         <header className={styles.header}>
           <Link href="/">Anoitece</Link>

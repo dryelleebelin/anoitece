@@ -47,8 +47,7 @@ type OrderViewProps = {
 
 export function OrderView({ token, initial, placedAt, items, totalCents }: OrderViewProps) {
   const { state, problem, canceling, cancel } = usePayment(token, initial);
-  const [first] = items;
-  if (!first) throw new Error("Pedido sem itens");
+  if (items.length === 0) throw new Error("Pedido sem itens");
   // A luminária acende quando o pagamento é confirmado, e a página anoitece junto.
   const lit = state.status === "paid";
   const { title, text } = STATES[state.status];
@@ -57,9 +56,7 @@ export function OrderView({ token, initial, placedAt, items, totalCents }: Order
     <LampPage
       title={title}
       text={text}
-      shape={first.shapeId}
-      glaze={first.glaze}
-      kelvin={first.kelvin}
+      lamps={items.map(({ shapeId, glaze, kelvin }) => ({ shape: shapeId, glaze, kelvin }))}
       lit={lit}
       problem={problem}
       actions={

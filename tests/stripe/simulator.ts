@@ -21,6 +21,9 @@ function itemsOf(form: URLSearchParams) {
     if (form.get(`${item}[price_data][currency]`) !== "brl") throw new Error("Moeda inesperada");
     items.push({
       name: form.get(`${item}[price_data][product_data][name]`) ?? "",
+      // "Luz de 2700 K. Marca fictícia..." fica só com a luz.
+      detail:
+        (form.get(`${item}[price_data][product_data][description]`) ?? "").split(".")[0] ?? "",
       quantity: Number(form.get(`${item}[quantity]`)),
       unitCents: Number(form.get(`${item}[price_data][unit_amount]`)),
     });

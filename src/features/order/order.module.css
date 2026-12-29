@@ -25,6 +25,7 @@
 }
 
 .summary li > :last-child {
+  flex: none;
   margin-left: auto;
   white-space: nowrap;
 }

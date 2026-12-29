@@ -30,6 +30,20 @@
   margin-inline: calc(-1 * var(--gutter));
 }
 
+/* Mais de uma peça: um bloco para cada, com a parede do seu esmalte. */
+.stack {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  grid-auto-rows: 1fr;
+  width: 50vw;
+}
+
+.stack > div {
+  position: relative;
+  overflow: hidden;
+}
+
 /* A mesma penumbra da sala, do lado do texto. */
 .scene::after,
 .message::before {
@@ -154,6 +168,28 @@
     grid-area: 3 / 1;
     height: auto;
     margin-inline: 0;
+  }
+
+  .stack {
+    position: relative;
+    inset: auto;
+    grid-area: 3 / 1;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    width: auto;
+    margin: 24px calc(-1 * var(--gutter)) 0;
+  }
+
+  .stack > div > div {
+    height: 100%;
+    margin-inline: 0;
+  }
+
+  /* Todas na mesma escala, com o fim da mesa, a 62% da foto, no pé do bloco. */
+  .stack > div img {
+    --floor: calc(var(--retrato-height) * 0.62);
+    --unit: max(min(100cqw / 2.9, 100cqh / 3.4), 100cqh / var(--floor));
+    top: calc(100cqh - var(--floor) * var(--unit));
   }
 
   .actions {

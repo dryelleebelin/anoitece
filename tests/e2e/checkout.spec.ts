@@ -80,6 +80,42 @@ test("o pagamento simulado diz o que é, cabe na tela e é acessível", async ({
   }
 });
 
+test("com mais de uma peça, o pagamento e o pedido mostram todas", async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?esmalte=tomate");
+  for (const shape of ["Cogumelo", "Lua", "Lua"]) {
+    await page.getByRole("button", { name: shape, exact: true }).click();
+    await page.getByRole("button", { name: "Pôr na sacola" }).click();
+    await bag(page).getByRole("button", { name: "Fechar" }).click();
+  }
+  await page.getByRole("button", { name: /^Sacola/ }).click();
+  await bag(page).getByRole("button", { name: "Pagar" }).click();
+  await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
+  const summary = page.getByRole("region", { name: "Resumo" }).getByRole("listitem");
+  const lamps = page.locator("[class*=stack] > div");
+
+  const expectBoth = async () => {
+    await expect(summary).toHaveCount(2);
+    await expect(summary.nth(0)).toContainText("Cogumelo");
+    await expect(summary.nth(1)).toContainText("Lua");
+    await expect(summary.nth(1)).toContainText("2 ×");
+    await expect(summary.locator("img").first()).toBeVisible();
+    await expect(lamps).toHaveCount(2);
+    for (const lamp of await lamps.all()) await expect(lamp).toBeInViewport({ ratio: 0.3 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await expectAccessible(page);
+    expect(await lowContrastTexts(page)).toEqual([]);
+  };
+  await expectBoth();
+  await finish(page, "Pagar");
+  await expect(title(page, "Pedido pago")).toBeVisible();
+  await expectBoth();
+  await expect(page.getByText("R$ 4.670,00")).toBeVisible();
+});
+
 test("voltar sem pagar permite continuar ou cancelar, e a sacola fica", async ({ page }) => {
   // Cada análise do axe leva segundos no WebKit, e aqui são várias.
   test.slow();
