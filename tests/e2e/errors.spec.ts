@@ -62,3 +62,10 @@ test("cada combinação compartilhada tem título, descrição e imagem próprio
   const file = await request.get(image.pathname);
   expect(file.headers()["content-type"]).toBe("image/jpeg");
 });
+
+test("mapa do site lista a loja e cada peça", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const paths = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+(.*?)<\/loc>/g)].map(([, path]) => path);
+  expect(paths).toEqual(["/", "/luminaria/cogumelo", "/luminaria/sino", "/luminaria/lua"]);
+  expect(await (await request.get("/robots.txt")).text()).toContain("/sitemap.xml");
+});
