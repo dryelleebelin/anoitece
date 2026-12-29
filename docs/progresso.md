@@ -125,8 +125,9 @@ Todos os estados, acessibilidade, desempenho, imagem de compartilhamento e revis
 
 README com um vídeo curto ou GIF da luminária acendendo, deploy, compra de teste no endereço público e relatório final.
 
-- [ ] Commit: `docs: escreve README com decisões e limites`
+- [x] Commit: `docs: escreve README com decisões e limites`
 - [ ] Commit: `chore: prepara versão 1.0.0`
+- [x] Guia de publicação em `docs/publicacao.md`, com GitHub, Neon, Vercel e aviso da Stripe. Nada foi publicado ainda
 - [ ] Portão: Tipos, lint, testes e build sem erro
 - [ ] Portão: Comparação visual com `referencia/`
 - [ ] Portão: Commits feitos e branch unida à `main` com `--no-ff`

@@ -90,6 +90,8 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook
 
 Na página da Stripe, use o cartão `4242 4242 4242 4242`, com qualquer validade futura e qualquer código.
 
+Para colocar no ar, siga [docs/publicacao.md](docs/publicacao.md).
+
 ## Como testar
 
 | Comando                 | O que verifica                                                            |
