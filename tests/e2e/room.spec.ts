@@ -118,3 +118,20 @@ test("a sala é acessível, apagada e acesa", async ({ page }) => {
   await page.getByRole("button", { name: "Acender" }).click();
   await expectAccessible(page);
 });
+
+test.describe("com movimento reduzido", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("acender troca a cor de todos os textos na hora", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Acender" }).click();
+    const colors = await page
+      .getByRole("region", { name: "Sala" })
+      .locator("h1, p, a, label, strong, span:not(:empty), button")
+      .evaluateAll((elements) => [
+        ...new Set(elements.map((element) => getComputedStyle(element).color)),
+      ]);
+    // O texto claro e o texto escuro dos dois botões cheios.
+    expect(colors.sort()).toEqual(["rgb(255, 241, 221)", "rgb(42, 20, 5)"].sort());
+  });
+});

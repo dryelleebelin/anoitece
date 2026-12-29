@@ -122,7 +122,8 @@ svg {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    /* Com uma duração mínima, cada nível animaria a cor herdada do anterior, em cascata. */
+    transition: none !important;
+    animation: none !important;
   }
 }
