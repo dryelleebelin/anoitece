@@ -3,7 +3,8 @@
 }
 
 .collection h2 {
-  max-width: 13em;
+  max-width: 15em;
+  text-wrap: balance;
   margin-bottom: 54px;
   font-size: clamp(38px, 5.4vw, 84px);
   line-height: 0.98;
