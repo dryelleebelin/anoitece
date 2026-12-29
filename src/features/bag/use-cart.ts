@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useEffectEvent, useOptimistic, useRef, useState } from "react";
+import { startTransition, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { applyChange, type CartChange, type CartLine } from "@/domain/cart/cart";
 import {
   addToCart,
@@ -15,9 +15,6 @@ const PROVISIONAL = "nova-";
 
 export const isProvisional = ({ id }: CartLine) => id.startsWith(PROVISIONAL);
 
-/** Quem volta pelo navegador recebe a página guardada, com a sacola de quando ela abriu. */
-let leftBefore = false;
-
 /**
  * A mudança aparece na hora e, se o servidor recusar ou não responder, a tela
  * volta sozinha para a última sacola confirmada.
@@ -28,6 +25,13 @@ export function useCart(initial: CartLine[]) {
   const [problem, setProblem] = useState<CartProblem | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const failures = useRef(0);
+  // Só termina quando o Next.js também encerra o envio, um pouco depois de a resposta chegar.
+  const [saving, startSaving] = useTransition();
+  const waiting = useRef<(() => void)[]>([]);
+
+  useEffect(() => {
+    if (!saving) for (const resolve of waiting.current.splice(0)) resolve();
+  }, [saving]);
 
   /**
    * Um envio por vez, na ordem dos cliques. O Next.js também enfileira, mas larga a fila
@@ -40,7 +44,7 @@ export function useCart(initial: CartLine[]) {
   };
 
   const run = (request: () => Promise<CartResponse>, change?: CartChange) =>
-    startTransition(async () => {
+    startSaving(async () => {
       if (change) preview(change);
       try {
         const response = await inOrder(request);
@@ -55,17 +59,10 @@ export function useCart(initial: CartLine[]) {
       }
     });
 
-  const onReturn = useEffectEvent(() => run(readCart));
-  useEffect(() => {
-    if (leftBefore) onReturn();
-    return () => {
-      leftBefore = true;
-    };
-  }, []);
-
   return {
     lines,
     problem,
+    saving,
     refresh: () => {
       setProblem(null);
       run(readCart);
@@ -82,9 +79,10 @@ export function useCart(initial: CartLine[]) {
      * Espera a sacola terminar de ser guardada, para seguir com o que está na tela. Falso
      * se uma mudança falhar na espera: a sacola voltou atrás e a pessoa precisa ver antes.
      */
-    saved: (): Promise<boolean> => {
+    saved: async (): Promise<boolean> => {
       const before = failures.current;
-      return inOrder(async () => failures.current === before);
+      if (saving) await new Promise<void>((resolve) => waiting.current.push(resolve));
+      return failures.current === before;
     },
   };
 }

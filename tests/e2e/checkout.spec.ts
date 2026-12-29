@@ -337,34 +337,61 @@ test("pagar antes de a primeira peça ser guardada não diz que a sacola está v
   await expect(page.locator("#total")).toHaveText("R$ 1.290,00");
 });
 
-test("ir para a confirmação vence a atualização da página que ainda estava em curso", async ({
+test("pôr na sacola logo depois de escolher não atrapalha a ida para a confirmação", async ({
   page,
 }) => {
-  // Se o endereço muda enquanto a sacola é guardada, o Next.js atualiza a página depois.
-  // Aqui, guardar e atualizar demoram.
-  const isRefresh = (address: string) => {
-    const { pathname, searchParams } = new URL(address);
-    return pathname === "/" && searchParams.has("_rsc");
-  };
-  await page.route(
-    (url) => isRefresh(url.href),
-    async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      await route.fallback().catch(() => undefined);
-    },
-  );
+  const refreshes: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).searchParams.has("_rsc")) refreshes.push(request.url());
+  });
   await delayFirstChange(page);
   await page.goto("/");
-  const refresh = page.waitForRequest((request) => isRefresh(request.url()));
-  await page.getByRole("button", { name: "Pôr na sacola" }).click();
-  // A sala faz isto 0,2 s depois de cada escolha: quem é rápido põe a peça na sacola antes.
-  await page.evaluate(() => window.history.replaceState(null, "", window.location.href));
-  await refresh;
+  const choose = page.getByRole("button", { name: "Lua", exact: true });
+  const add = page.getByRole("button", { name: "Pôr na sacola" });
+  // A sala já responde: os cliques seguintes não esperam por ela.
+  const other = page.getByRole("button", { name: "Sino", exact: true });
+  await other.click();
+  await expect(other).toHaveAttribute("aria-pressed", "true");
+  // Os dois cliques juntos: a sala só troca o endereço 0,2 s depois da escolha.
+  await choose.evaluate((element: HTMLElement) => element.click());
+  await add.evaluate((element: HTMLElement) => element.click());
+  await expect(bag(page).getByRole("button", { name: "Aumentar" })).toHaveAttribute(
+    "aria-disabled",
+    "false",
+    { timeout: 15_000 },
+  );
+  await expect(page).toHaveURL("/?forma=lua");
+  // Se o endereço mudasse no meio do envio, o Next.js buscaria a página de novo, e o Safari e o
+  // Firefox voltariam para cá ao clicar em pagar.
+  await page.waitForTimeout(500);
+  expect(refreshes).toEqual([]);
   await review(page);
-  await page.waitForTimeout(3500);
-  await expect(title(page, "Confirme seu pedido")).toBeVisible();
-  await confirm(page);
-  await expect(page.locator("#total")).toHaveText("R$ 1.290,00");
+  await expect(page.getByText("R$ 1.690,00", { exact: true })).toBeVisible();
+});
+
+test("pagar logo depois de escolher não se perde quando o endereço muda", async ({ page }) => {
+  // O endereço acompanha a escolha 0,2 s depois. Aqui demora mais, para cair no meio da ida.
+  await page.addInitScript(() => {
+    const original = window.setTimeout.bind(window);
+    window.setTimeout = ((handler: () => void, delay?: number) =>
+      original(handler, delay === 200 ? 2000 : delay)) as typeof window.setTimeout;
+  });
+  await page.route(
+    (url) => url.pathname === "/confirmar",
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      await route.fallback();
+    },
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Lua", exact: true }).click();
+  await page.getByRole("button", { name: "Pôr na sacola" }).click();
+  await review(page);
+  await expect(page.getByText("R$ 1.690,00", { exact: true })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL("/?forma=lua");
+  await expect(page.getByRole("heading", { level: 1, name: "Lua" })).toBeVisible();
 });
 
 test("voltar da confirmação pelo navegador mostra a sacola como ficou", async ({ page }) => {

@@ -41,6 +41,8 @@ export function Showroom({
   const [bagOpen, setBagOpen] = useState(initialBagOpen);
   const cart = useCart(initialCart);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  /** A troca de endereço que ainda espera a escolha assentar. */
+  const pendingAddress = useRef<(() => void) | null>(null);
 
   const shape = catalog.shapes.find(({ id }) => id === combination.shape);
   const glaze = catalog.glazes.find(({ id }) => id === combination.glaze);
@@ -64,6 +66,13 @@ export function Showroom({
     setBagOpen(true);
   };
 
+  const saveAll = async () => {
+    const saved = await cart.saved();
+    // Quem voltar pelo navegador precisa encontrar a última escolha.
+    pendingAddress.current?.();
+    return saved;
+  };
+
   const openBag = () => {
     setBagOpen(true);
     // Outra aba ou o catálogo podem ter mudado desde a última leitura.
@@ -77,17 +86,24 @@ export function Showroom({
     titleRef.current?.focus({ preventScroll: true });
   };
 
+  const { saving } = cart;
   useEffect(() => {
-    // Espera a escolha assentar: o Safari limita trocas de endereço em sequência.
-    const timer = setTimeout(() => {
+    pendingAddress.current = () => {
+      pendingAddress.current = null;
+      const { pathname, hash } = window.location;
       const url =
         page === "product"
           ? combinationPath(combination)
-          : window.location.pathname + combinationQuery(combination);
-      window.history.replaceState(null, "", url + window.location.hash);
-    }, URL_DELAY);
+          : pathname + combinationQuery(combination);
+      window.history.replaceState(null, "", url + hash);
+    };
+    // Trocar o endereço no meio de um envio faz o Next.js buscar a página de novo, e essa busca
+    // traz de volta quem está saindo para pagar.
+    if (saving) return;
+    // Espera a escolha assentar: o Safari limita trocas de endereço em sequência.
+    const timer = setTimeout(() => pendingAddress.current?.(), URL_DELAY);
     return () => clearTimeout(timer);
-  }, [combination, page]);
+  }, [combination, page, saving]);
 
   useEffect(() => {
     if (page === "product") document.title = productTitle(shape);
@@ -137,7 +153,7 @@ export function Showroom({
         lit={lit}
         onClose={() => setBagOpen(false)}
         onQuantity={cart.setQuantity}
-        onSaved={cart.saved}
+        onSaved={saveAll}
         onRemove={cart.remove}
       />
     </div>
