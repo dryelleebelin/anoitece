@@ -2,7 +2,7 @@
 
 Atualize este arquivo ao fim de cada etapa. Só marque um item depois de rodar a verificação, e anote a prova ao lado (comando, número ou captura).
 
-**Situação atual:** etapa 7 concluída em 28/12/2026. Próxima: etapa 8.
+**Situação atual:** etapa 8 concluída em 28/12/2026. Próxima: etapa 9.
 
 ## Etapas
 
@@ -113,13 +113,13 @@ Desenvolva com a Stripe CLI ou com eventos assinados nos testes.
 
 Todos os estados, acessibilidade, desempenho, imagem de compartilhamento e revisão de textos. Faça uma revisão crítica do visual e me mostre antes e depois.
 
-- [ ] Commit: `fix(a11y): ...`
-- [ ] Commit: `perf: ...`
-- [ ] Commit: `feat: adiciona imagem de compartilhamento`
-- [ ] Portão: Tipos, lint, testes e build sem erro
-- [ ] Portão: Comparação visual com `referencia/`
-- [ ] Portão: Commits feitos e branch unida à `main` com `--no-ff`
-- [ ] Portão: Este arquivo atualizado
+- [x] Commit: `fix(a11y): ...`
+- [x] Commit: `perf: ...`
+- [x] Commit: `feat: adiciona imagem de compartilhamento`
+- [x] Portão: tipos, lint, 101 testes de unidade, 41 com banco, build e 326 testes no navegador, em Chromium, Firefox e WebKit
+- [x] Portão: Comparação visual com `referencia/`
+- [x] Portão: Commits feitos e branch unida à `main` com `--no-ff`
+- [x] Portão: Este arquivo atualizado
 
 ### 9. Publicação
 
@@ -152,7 +152,20 @@ Encontrados ao testar em 28/12/2026:
 - [x] O desenho técnico não está em escala: a largura e a altura do Cogumelo usam proporções diferentes, 19,2 e 20,9 cm por unidade (etapa 5)
 - [x] A sacola vazia mostra "Total R$ 0" (etapa 6)
 
+Encontrados na etapa 8:
+
+- [x] Pagar logo depois de mudar a sacola podia responder "nada para pagar" ou seguir com a sacola antiga
+- [x] Com movimento reduzido, no Chromium, parte dos textos ficava escura sobre a sala escura
+- [x] Com a luz fria, os textos sobre a parede acesa caíam a 1,6:1 de contraste
+- [x] Em janela quadrada ou deitada até 820 px, o preço caía sobre os esmaltes; em tela baixa, a lista da sacola ficava sem altura
+- [x] Abrir a cena travava a página por até 2,5 s no celular simulado do Lighthouse, com nota 70
+
 ## Limites conhecidos
+
+- O Lighthouse local dá 100 em desempenho, acessibilidade, boas práticas e SEO, mas não toca na página. A abertura do 3D vem no primeiro gesto e foi medida à parte: 0,9 s com o processador 4 vezes mais lento, com a maior tarefa em 0,2 s. Falta medir no endereço público.
+- Quadros por segundo medidos em um notebook com vídeo integrado: 59 a 60 em 1280 px; 47 a 53 com o processador 4 vezes mais lento.
+- Zoom de 200% foi conferido a partir de janelas de 768 px, o que dá 384 px de largura útil. O desenho vai até 320 px, o limite da WCAG.
+- O projeto usa o driver `pg` também com a Neon, no lugar do driver de WebSocket: aceita transações interativas e é o mesmo dos testes.
 
 - O pagamento foi provado com um simulador local da API da Stripe e eventos assinados pela biblioteca oficial. Falta repetir com a Stripe em modo de teste, que depende da chave.
 - Na etapa 7, os testes no navegador passaram em mais de uma execução: com o computador na bateria, a suíte inteira de uma vez esgotou o tempo de 40 testes. Todos passaram ao repetir com menos navegadores.
@@ -170,26 +183,26 @@ Encontrados ao testar em 28/12/2026:
 - [ ] As 12 combinações de forma e esmalte funcionam acesas e apagadas, por mouse, toque e teclado.
 - [ ] A compra completa funciona no endereço público, do primeiro clique ao pedido pago em modo de teste.
 - [ ] Recarregar, voltar e abrir em outra aba não perdem a sacola nem a combinação.
-- [ ] Webhook repetido, atrasado ou falso não gera pedido errado.
-- [ ] Sem WebGL, a pessoa consegue ver a peça acesa e comprar.
-- [ ] Está claro que a marca é fictícia e que o pagamento é de teste.
+- [x] Webhook repetido, atrasado ou falso não gera pedido errado. **Prova:** `webhook.test.ts`, `webhook-once.test.ts` e `checkout.spec.ts`, com o simulador.
+- [x] Sem WebGL, a pessoa consegue ver a peça acesa e comprar. **Prova:** `room-images.spec.ts` e `checkout.spec.ts`, que rodam com o WebGL desligado.
+- [x] Está claro que a marca é fictícia e que o pagamento é de teste. **Prova:** rodapé, sacola antes de pagar e página do pedido.
 
 **Desempenho**
 
 - [ ] Lighthouse no celular, no endereço público: desempenho 85+, acessibilidade 100, boas práticas 95+ e SEO 100.
 - [ ] A imagem da peça aparece em até 2,5 s, e o 3D carrega depois, sem salto nem piscada.
 - [ ] 60 quadros por segundo em computador comum e pelo menos 30 em celular simples. Abaixo disso, a versão com imagens entra sozinha.
-- [ ] Trocar de forma 50 vezes não faz a memória crescer sem parar.
+- [x] Trocar de forma 50 vezes não faz a memória crescer sem parar. **Prova:** 102 trocas: de 8,1 para 8,8 MB de JavaScript e nenhum objeto WebGL a mais.
 
 **Qualidade visual**
 
 - [ ] Lado a lado com a referência, em 1280 e 390 px, a composição, as cores, as fontes e o ritmo são os mesmos, ou melhores por um motivo que você explicou.
 - [ ] Todos os estados têm desenho próprio: vazio, carregando, erro, sucesso, foco, desativado, página não encontrada e erro do servidor.
-- [ ] Ícone do site, título, descrição e imagem de compartilhamento próprios.
+- [x] Ícone do site, título, descrição e imagem de compartilhamento próprios. **Prova:** `errors.spec.ts`; 12 imagens de 1200 × 630.
 
 **Responsividade**
 
-- [ ] Sem rolagem horizontal nem texto cortado em 360, 390, 768, 1024, 1280, 1440 e 1920 px, e com zoom de 200%.
+- [ ] Sem rolagem horizontal nem texto cortado em 360, 390, 768, 1024, 1280, 1440 e 1920 px, e com zoom de 200%. **Parcial:** passa em todas as larguras, e com zoom de 200% a partir de 768 px. Com 200% em 360 e 390 px sobram 180 e 195 px, e a página rola para o lado.
 
 **Acessibilidade (WCAG 2.2 AA)**
 
@@ -201,14 +214,14 @@ Encontrados ao testar em 28/12/2026:
 **Código e testes**
 
 - [ ] TypeScript em modo estrito, sem `any` sem justificativa, sem dependência ou código morto e sem aviso no console.
-- [ ] Regras de negócio com pelo menos 90% de linhas cobertas, e os valores da seção 4 conferidos em teste.
-- [ ] Playwright passa em Chromium, Firefox e WebKit, em tamanho de computador e de celular.
+- [x] Regras de negócio com pelo menos 90% de linhas cobertas, e os valores da seção 4 conferidos em teste. **Prova:** `npm run test:coverage`, 100% das linhas de `src/domain`.
+- [x] Playwright passa em Chromium, Firefox e WebKit, em tamanho de computador e de celular. **Prova:** 326 testes em 28/12/2026. Outros 60 são pulados por não se aplicarem ao perfil, com o motivo escrito em cada um.
 - [ ] GitHub Actions roda tipos, lint, testes e build a cada envio, e está verde.
 
 **Entrega**
 
 - [ ] No ar na Vercel, com o fluxo principal testado no endereço público.
 - [ ] README com captura, link, o problema, as decisões técnicas e o que foi descartado, um diagrama simples, como rodar, como testar, limites conhecidos e projetos parecidos. Não diga que a ideia é inédita.
-- [ ] Nenhum segredo no histórico do Git.
+- [x] Nenhum segredo no histórico do Git. **Prova:** busca por chaves em todos os commits em 28/12/2026; só há valores do simulador e do banco local.
 
 **Relatório final:** uma tabela com cada critério, a prova (comando, número ou captura) e o que ficou sem verificar. Só diga que está concluído se todos tiverem prova. O teste em celular real é meu: me passe um roteiro de 5 minutos.
