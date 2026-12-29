@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { signedEvent, SIMULATOR } from "../stripe/sessions";
+import { lowContrastTexts } from "./contrast";
 import { expect, expectAccessible, test } from "./helpers";
 
 const bag = (page: Page) => page.getByRole("dialog", { name: "Sacola" });
@@ -160,6 +161,14 @@ for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {
     expect(problems).toEqual([]);
   });
 }
+
+test("o pedido pago se lê bem com a luz mais clara", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await goToPayment(page, "/luminaria/lua?esmalte=anil&luz=4000");
+  await finish(page, "Pagar");
+  await expect(title(page, "Pedido pago")).toBeVisible();
+  expect(await lowContrastTexts(page)).toEqual([]);
+});
 
 /** Segura o primeiro envio ao servidor, como em uma rede ruim. Os seguintes passam direto. */
 async function delayFirstChange(page: Page) {

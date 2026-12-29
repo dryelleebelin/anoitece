@@ -1,3 +1,4 @@
+import { lowContrastTexts } from "./contrast";
 import { expect, expectAccessible, test } from "./helpers";
 
 const shapes = [
@@ -134,4 +135,21 @@ test.describe("com movimento reduzido", () => {
     // O texto claro e o texto escuro dos dois botões cheios.
     expect(colors.sort()).toEqual(["rgb(255, 241, 221)", "rgb(42, 20, 5)"].sort());
   });
+
+  // O Anil a 4000 K é a sala mais clara, e o Tomate, a de cor mais forte.
+  for (const query of ["esmalte=anil&luz=4000", "esmalte=tomate&luz=2200"]) {
+    test(`os textos sobre a sala acesa se leem bem (${query})`, async ({ page, isMobile }) => {
+      test.slow();
+      const sizes = isMobile ? [360, 390, 768] : [1024, 1280, 1920];
+      for (const width of sizes) {
+        await page.setViewportSize({ width, height: width < 700 ? 760 : 1024 * 0.75 });
+        for (const shape of ["cogumelo", "sino", "lua"]) {
+          await page.goto(`/?forma=${shape}&${query}`);
+          expect(await lowContrastTexts(page), `${shape} apagada, ${width} px`).toEqual([]);
+          await page.getByRole("button", { name: "Acender" }).click();
+          expect(await lowContrastTexts(page), `${shape} acesa, ${width} px`).toEqual([]);
+        }
+      }
+    });
+  }
 });

@@ -16,6 +16,9 @@
 :root,
 [data-lit] {
   --night: color-mix(in srgb, var(--ink) 88%, var(--wall));
+  /* Penumbra atrás dos textos: com luz fria, a sala clareia demais para o texto claro. */
+  --dusk: color-mix(in srgb, var(--night) 56%, transparent);
+  --dusk-half: color-mix(in srgb, var(--night) 24%, transparent);
 }
 
 @supports (color: oklch(from red l c h)) {

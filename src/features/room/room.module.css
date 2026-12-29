@@ -1,5 +1,6 @@
 .room {
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template: auto auto 1fr auto / minmax(0, 1fr);
   height: 100svh;
@@ -49,9 +50,52 @@
 
 .header,
 .intro,
-.controls {
+.controls,
+:is(.header, .intro, .controls) > * {
   position: relative;
+}
+
+/* Acima da penumbra das três faixas, e não só da própria. */
+:is(.header, .intro, .controls) > * {
+  z-index: 2;
+}
+
+/* A noite fecha nas bordas junto com o acender, e o centro continua com a luz da peça. */
+.header::before,
+.intro::before,
+.controls::before {
+  content: "";
+  position: absolute;
   z-index: 1;
+  inset: 0 calc(-1 * var(--gutter));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.room[data-lit="true"] :is(.header, .intro, .controls)::before {
+  opacity: 1;
+}
+
+.header::before {
+  bottom: -90px;
+  background: linear-gradient(var(--dusk) 20%, var(--dusk-half) 55%, transparent);
+}
+
+.intro::before {
+  inset-block: -60px -160px;
+  right: 24%;
+  background: radial-gradient(
+    farthest-side at 0 50%,
+    var(--dusk),
+    var(--dusk-half) 55%,
+    transparent
+  );
+}
+
+.controls::before {
+  top: -90px;
+  background: linear-gradient(transparent, var(--dusk-half) 50px, var(--dusk) 90px);
 }
 
 .header {
@@ -228,7 +272,7 @@
 
 .hint {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   top: 0;
   left: 0;
   display: flex;
@@ -307,6 +351,26 @@
 
   .intro {
     margin-top: 6px;
+  }
+
+  /* Aqui o texto ocupa a largura toda: menu e descrição ficam sob uma penumbra só. */
+  .header::before {
+    display: none;
+  }
+
+  .intro::before {
+    inset-block: -80px -56px;
+    right: calc(-1 * var(--gutter));
+    background: linear-gradient(
+      var(--dusk) calc(100% - 64px),
+      var(--dusk-half) calc(100% - 30px),
+      transparent
+    );
+  }
+
+  .controls::before {
+    top: -44px;
+    background: linear-gradient(transparent, var(--dusk-half) 22px, var(--dusk) 44px);
   }
 
   .intro h1 {
