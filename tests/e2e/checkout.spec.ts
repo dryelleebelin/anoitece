@@ -114,6 +114,12 @@ test("com mais de uma peça, o pagamento e o pedido mostram todas", async ({ pag
   await expect(title(page, "Pedido pago")).toBeVisible();
   await expectBoth();
   await expect(page.getByText("R$ 4.670,00")).toBeVisible();
+
+  // Celular deitado: a coluna de texto não invade os blocos.
+  await page.setViewportSize({ width: 844, height: 390 });
+  const text = await page.getByText("O pagamento de teste foi confirmado").boundingBox();
+  const block = await lamps.first().boundingBox();
+  expect((text?.x ?? 0) + (text?.width ?? Infinity)).toBeLessThanOrEqual(block?.x ?? 0);
 });
 
 test("voltar sem pagar permite continuar ou cancelar, e a sacola fica", async ({ page }) => {

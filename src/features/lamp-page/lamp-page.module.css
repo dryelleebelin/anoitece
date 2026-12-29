@@ -118,6 +118,13 @@
   margin-top: 28px;
 }
 
+/* Os blocos têm borda reta: o texto para antes deles. */
+@media (min-width: 821px) and (min-aspect-ratio: 1001/1000) {
+  .scene:has(.stack) ~ .message {
+    max-width: min(50vw - var(--gutter) - 24px, 720px);
+  }
+}
+
 @media (max-width: 820px), (max-aspect-ratio: 1/1) {
   .page {
     grid-template-rows: auto auto min(92vw, 56svh) auto;
