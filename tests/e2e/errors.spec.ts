@@ -1,5 +1,5 @@
 import { expect as expectAny, test as plain } from "@playwright/test";
-import { expectAccessible } from "./helpers";
+import { expect, expectAccessible, test } from "./helpers";
 import { startShop } from "./server";
 
 // O navegador sempre anota no console a resposta 404 da própria página.
@@ -46,3 +46,19 @@ plain(
     }
   },
 );
+
+test("cada combinação compartilhada tem título, descrição e imagem próprios", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/luminaria/sino?esmalte=anil");
+  const meta = (name: string) =>
+    page.locator(`meta[property="${name}"], meta[name="${name}"]`).first().getAttribute("content");
+  expect(await meta("og:title")).toBe("Sino, luminária de cerâmica | Anoitece");
+  expect(await meta("description")).toContain("48 cm de altura por 40 cm de largura");
+  expect(await meta("twitter:card")).toBe("summary_large_image");
+  const image = new URL((await meta("og:image")) ?? "");
+  expect(image.pathname).toBe("/images/compartilhar/sino-anil.jpg");
+  const file = await request.get(image.pathname);
+  expect(file.headers()["content-type"]).toBe("image/jpeg");
+});

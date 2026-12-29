@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import type { Catalog } from "@/domain/catalog/types";
+import { parseCombination } from "@/domain/combination/combination";
 import { type Database, getDatabase } from "@/server/db/client";
 import { glazes, shapes } from "@/server/db/schema";
 
@@ -44,3 +45,12 @@ export const getCatalog = unstable_cache(() => loadCatalog(getDatabase()), ["cat
   revalidate: 300,
   tags: ["catalogo"],
 });
+
+/** A forma e o esmalte pedidos no endereço, com nome e cores. */
+export function findCombination(catalog: Catalog, query: Parameters<typeof parseCombination>[0]) {
+  const combination = parseCombination(query, catalog);
+  const shape = catalog.shapes.find(({ id }) => id === combination.shape);
+  const glaze = catalog.glazes.find(({ id }) => id === combination.glaze);
+  if (!shape || !glaze) throw new Error("Combinação fora do catálogo");
+  return { shape, glaze };
+}
