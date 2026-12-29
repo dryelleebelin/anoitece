@@ -96,7 +96,7 @@ Crie `npm run images`, que abre a cena com o Playwright e gera as 24 imagens (3 
 - Sacola vazia, peça que saiu do catálogo e preço alterado desde a última visita têm mensagem própria.
 
 ### Pagamento em modo de teste
-- Stripe Checkout hospedado, em BRL. O aplicativo se recusa a iniciar se a chave não for de teste (`sk_test_`).
+- Stripe Checkout hospedado, em BRL. O aplicativo se recusa a iniciar se a chave não for de teste (`sk_test_` ou, como aprovado em 29/12/2026, a restrita `rk_test_`).
 - Fluxo: criar o pedido como `pending`, com cópia dos nomes e preços; abrir a sessão do Checkout com o identificador do pedido; redirecionar; confirmar pelo webhook.
 - O webhook lê o corpo bruto e valida a assinatura com `constructEvent`. O pedido só vira `paid` por ele ou por uma consulta do servidor à Stripe, nunca pela página de retorno.
 - O mesmo evento pode chegar mais de uma vez, até ao mesmo tempo. Guarde o identificador do evento com restrição de unicidade e faça a confirmação em uma transação.

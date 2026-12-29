@@ -54,7 +54,7 @@ flowchart LR
 
 **Só a Stripe confirma um pagamento.** O pedido vira `paid` pelo webhook ou por uma consulta do servidor, nunca pela página de retorno. O webhook valida a assinatura sobre o corpo bruto. O identificador do evento é único no banco, e a confirmação trava o pedido em uma transação: o mesmo evento repetido, mesmo em paralelo, gera um só pedido pago.
 
-**A loja não inicia com chave real.** Se a chave não começa com `sk_test_`, o processo encerra.
+**A loja não inicia com chave real.** Se a chave não começa com `sk_test_` ou `rk_test_` (a restrita, com menos permissões), o processo encerra.
 
 **Uma fila de envios na sacola.** Pagar logo depois de mudar a quantidade poderia cobrar a sacola antiga. As mudanças saem uma por vez, e o pagamento espera a última.
 

@@ -7,9 +7,9 @@ export type PaymentConfig = {
 /** Este projeto nunca cobra de verdade: sem chave de teste, ele não funciona. */
 export function readPaymentConfig(env: Record<string, string | undefined>): PaymentConfig {
   const secretKey = env.STRIPE_SECRET_KEY ?? "";
-  if (!secretKey.startsWith("sk_test_")) {
+  if (!/^(sk|rk)_test_/.test(secretKey)) {
     throw new Error(
-      "STRIPE_SECRET_KEY precisa ser uma chave de teste, que começa com sk_test_. Veja .env.example.",
+      "STRIPE_SECRET_KEY precisa ser uma chave de teste, que começa com sk_test_ ou rk_test_. Veja .env.example.",
     );
   }
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET ?? "";
