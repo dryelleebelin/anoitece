@@ -63,3 +63,16 @@ export async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
 }
+
+/** A cena só abre no primeiro gesto, e a página só o percebe depois de interativa. */
+export async function firstGesture(page: Page) {
+  // O React marca os elementos que assumiu. Os efeitos dele rodam logo em seguida.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("canvas");
+    return canvas !== null && Object.keys(canvas).some((key) => key.startsWith("__react"));
+  });
+  for (const x of [8, 16, 24, 32]) {
+    await page.waitForTimeout(100);
+    await page.mouse.move(x, 8);
+  }
+}

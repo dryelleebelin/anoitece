@@ -23,10 +23,5 @@ function isSlowDevice(): boolean {
   }
 }
 
-/** Diz se vale abrir a cena, ou se a sala deve ficar com as imagens prontas. */
-export function supportsScene(): boolean {
-  if (navigator.connection?.saveData || isSlowDevice()) return false;
-  // WebGL por software existe em alguns aparelhos, mas é lento demais para a sala.
-  const canvas = document.createElement("canvas");
-  return canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: true }) !== null;
-}
+/** Falso quando a sala deve ficar com as imagens, antes mesmo de tentar o WebGL. */
+export const wantsScene = () => !navigator.connection?.saveData && !isSlowDevice();

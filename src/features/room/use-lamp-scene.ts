@@ -1,6 +1,8 @@
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { LampScene, LampSceneOptions, LampSceneState } from "@/scene/create-lamp-scene";
-import { rememberSlowDevice, supportsScene } from "./supports-scene";
+import { createFastContext } from "@/scene/context";
+import { onFirstGesture } from "./first-gesture";
+import { rememberSlowDevice, wantsScene } from "./supports-scene";
 
 type Handlers = Required<Pick<LampSceneOptions, "onTap" | "onAnchorMove" | "getStage">>;
 
@@ -21,7 +23,7 @@ export function useLampScene(
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !supportsScene()) return;
+    if (!canvas || !wantsScene()) return;
     let active = true;
     let observer: ResizeObserver | null = null;
     const close = () => {
@@ -32,11 +34,16 @@ export function useLampScene(
       setReady(false);
     };
 
-    // O Three.js só é baixado depois da primeira pintura.
+    // O Three.js só é baixado se houver WebGL.
     const open = async () => {
+      // O gesto pode ser o de acender: a troca das imagens começa antes do trabalho pesado.
+      await new Promise((resolve) => setTimeout(resolve));
+      const context = active && createFastContext(canvas);
+      if (!context) return;
       const { createLampScene } = await import("@/scene/create-lamp-scene");
       if (!active) return;
       const scene = createLampScene(canvas, initialState(), {
+        context,
         reducedMotion,
         onTap: () => onTap(),
         onAnchorMove: (point) => onAnchorMove(point),
@@ -54,9 +61,12 @@ export function useLampScene(
       observer.observe(canvas);
     };
     // Sem a cena, por falha de rede ou de WebGL, a sala continua com as imagens.
-    open().catch(close);
+    const stopWaiting = onFirstGesture(() => void open().catch(close));
 
-    return close;
+    return () => {
+      stopWaiting();
+      close();
+    };
   }, [canvasRef, reducedMotion]);
 
   const { shape, glaze, kelvin, lit } = state;
