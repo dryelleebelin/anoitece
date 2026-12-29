@@ -120,11 +120,18 @@ test.describe("com WebGL", () => {
       }, delay);
       await page.goto("/");
       test.skip(!(await hasFastWebgl(page)), "Navegador de teste sem aceleração de vídeo");
-      await firstGesture(page);
-
       const canvas = page.locator("canvas");
-      await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
-      await expect(canvas).toHaveAttribute("data-ready", "false", { timeout: 20_000 });
+      // O 3D pode aparecer e sair entre duas checagens: aqui, cada mudança fica anotada.
+      const changes = await canvas.evaluateHandle((element) => {
+        const left: (string | null)[] = [];
+        new MutationObserver((records) =>
+          left.push(...records.map(({ oldValue }) => oldValue)),
+        ).observe(element, { attributeFilter: ["data-ready"], attributeOldValue: true });
+        return left;
+      });
+      await firstGesture(page);
+      await expect.poll(() => changes.jsonValue(), { timeout: 40_000 }).toEqual(["false", "true"]);
+      await expect(canvas).toHaveAttribute("data-ready", "false");
       await page.getByRole("button", { name: "Acender" }).click();
       await expectLit(page, true);
 
