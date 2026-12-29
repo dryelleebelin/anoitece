@@ -153,3 +153,35 @@ test.describe("com movimento reduzido", () => {
     });
   }
 });
+
+test("os controles não se sobrepõem em janelas baixas, quadradas ou com zoom", async ({ page }) => {
+  await page.goto("/");
+  for (const [width, height] of [
+    [1024, 768],
+    [960, 540],
+    [844, 390],
+    [768, 768],
+    [640, 450],
+    [360, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const overlaps = await page.getByRole("region", { name: "Sala" }).evaluate((room) => {
+      const parts = [...room.querySelectorAll("button, input, a, strong, label")].filter(
+        (part) => part.getBoundingClientRect().width > 0,
+      );
+      return parts.flatMap((first, index) =>
+        parts.slice(index + 1).flatMap((second) => {
+          const [a, b] = [first.getBoundingClientRect(), second.getBoundingClientRect()];
+          const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          return across > 3 && down > 3 ? [`${first.textContent} / ${second.textContent}`] : [];
+        }),
+      );
+    });
+    expect(overlaps, `${width} × ${height}`).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `rolagem lateral em ${width} × ${height}`,
+    ).toBe(true);
+  }
+});

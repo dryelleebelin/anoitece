@@ -212,3 +212,20 @@
     grid-column: 2;
   }
 }
+
+/* Em tela baixa não sobra altura para a lista rolar sozinha: rola a sacola inteira. */
+@media (max-height: 640px) {
+  .panel {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .bag {
+    overflow-y: auto;
+  }
+
+  .lines {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+}
