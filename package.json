@@ -4,7 +4,7 @@
   "private": true,
   "description": "Loja fictícia de luminárias em que acender a peça faz anoitecer no site inteiro.",
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "next dev",
@@ -24,6 +24,7 @@
     "db:setup": "tsx --env-file-if-exists=.env.local scripts/db-setup.ts"
   },
   "dependencies": {
+    "@vercel/functions": "4.0.8",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
     "pg": "8.23.1",
