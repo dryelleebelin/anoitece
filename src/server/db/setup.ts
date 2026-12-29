@@ -4,7 +4,7 @@ import { seedCatalog } from "@/server/catalog/seed";
 import type { Database } from "./client";
 import { glazes, shapes } from "./schema";
 
-export const MIGRATIONS = "src/server/db/migrations";
+const MIGRATIONS = "src/server/db/migrations";
 
 export const runMigrations = (db: Database) => migrate(db, { migrationsFolder: MIGRATIONS });
 

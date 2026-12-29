@@ -18,7 +18,7 @@ type QueryValue = string | string[] | undefined;
 
 const first = (value: QueryValue) => (Array.isArray(value) ? value[0] : value);
 
-export function normalizeKelvin(value: number): number {
+function normalizeKelvin(value: number): number {
   if (!Number.isFinite(value)) return LIGHT_RANGE.initial;
   const stepped = Math.round(value / LIGHT_RANGE.step) * LIGHT_RANGE.step;
   return Math.min(LIGHT_RANGE.max, Math.max(LIGHT_RANGE.min, stepped));
