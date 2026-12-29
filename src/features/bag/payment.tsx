@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import type { CheckoutError } from "@/server/payments/checkout";
-import { pay } from "@/server/payments/actions";
+import type { CheckoutError, CheckoutResult } from "@/server/payments/checkout";
 import action from "@/styles/action.module.css";
 import styles from "./bag.module.css";
 
@@ -12,7 +11,7 @@ const PROBLEMS: Record<CheckoutError | "offline", string> = {
 };
 
 /** O aviso de demonstração fica junto do botão: ninguém paga sem passar por ele. */
-export function Payment() {
+export function Payment({ onPay }: { onPay: () => Promise<CheckoutResult | null> }) {
   const [opening, setOpening] = useState(false);
   const [problem, setProblem] = useState<keyof typeof PROBLEMS | null>(null);
 
@@ -28,9 +27,9 @@ export function Payment() {
     setOpening(true);
     setProblem(null);
     try {
-      const result = await pay();
-      if ("url" in result) return window.location.assign(result.url);
-      setProblem(result.error);
+      const result = await onPay();
+      if (result && "url" in result) return window.location.assign(result.url);
+      setProblem(result?.error ?? null);
     } catch {
       setProblem("offline");
     }

@@ -20,6 +20,13 @@ export const test = base.extend<Options>({
   cleanConsole: [
     async ({ page, webgl }, use) => {
       const problems: string[] = [];
+      // Ao sair para o pagamento, o Safari cancela a atualização que o Next.js pede depois
+      // de gravar o cookie da sacola, e o Next.js anota. Cada cancelamento perdoa um aviso.
+      let cancelledRefreshes = 0;
+      page.on("requestfailed", (request) => {
+        const cancelled = /cancel/i.test(request.failure()?.errorText ?? "");
+        if (cancelled && new URL(request.url()).searchParams.has("_rsc")) cancelledRefreshes += 1;
+      });
       page.on("console", (message) => {
         if (!["error", "warning"].includes(message.type())) return;
         if (webgl && FIREFOX_TEXTURE_NOTICE.test(message.text())) return;
@@ -38,7 +45,10 @@ export const test = base.extend<Options>({
         });
       }
       await use();
-      expect(problems).toEqual([]);
+      const real = problems.filter(
+        (text) => text !== "TypeError: Load failed" || cancelledRefreshes-- <= 0,
+      );
+      expect(real).toEqual([]);
     },
     { auto: true },
   ],

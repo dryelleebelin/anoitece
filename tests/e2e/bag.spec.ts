@@ -192,3 +192,25 @@ for (const width of [320, 360, 390, 768, 1280]) {
     expect(problems).toEqual([]);
   });
 }
+
+test("duas mudanças seguidas chegam ao servidor em ordem", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pôr na sacola" }).click();
+  const bag = page.getByRole("dialog", { name: "Sacola" });
+  const more = bag.getByRole("button", { name: "Aumentar" });
+  await expect(more).toHaveAttribute("aria-disabled", "false");
+  let first = true;
+  await page.route("**/*", async (route, request) => {
+    if (request.method() === "POST" && first) {
+      first = false;
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+    await route.fallback();
+  });
+  await more.click();
+  await more.click();
+  await expect(bag.getByText("R$ 3.870,00", { exact: true })).toBeVisible();
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Sacola 3" })).toBeVisible();
+});
