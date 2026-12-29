@@ -6,12 +6,26 @@ import { expect, expectAccessible, test } from "./helpers";
 const bag = (page: Page) => page.getByRole("dialog", { name: "Sacola" });
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 
+/** Da sacola aberta até a confirmação, ainda dentro da loja. */
+async function review(page: Page) {
+  await bag(page).getByRole("button", { name: "Pagar" }).click();
+  await page.waitForURL("**/confirmar");
+  await expect(title(page, "Confirme seu pedido")).toBeVisible();
+}
+
+const payButton = (page: Page) => page.getByRole("button", { name: "Ir para o pagamento" });
+
+async function confirm(page: Page) {
+  await payButton(page).click();
+  await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
+}
+
 /** Põe uma peça na sacola e vai até a página de pagamento do simulador. */
 async function goToPayment(page: Page, path = "/luminaria/cogumelo?esmalte=tomate&luz=3000") {
   await page.goto(path);
   await page.getByRole("button", { name: "Pôr na sacola" }).click();
-  await bag(page).getByRole("button", { name: "Pagar" }).click();
-  await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
+  await review(page);
+  await confirm(page);
 }
 
 const finish = (page: Page, name: string) =>
@@ -20,10 +34,11 @@ const finish = (page: Page, name: string) =>
 test("compra completa: da sala ao pedido pago, com a peça acesa", async ({ page }) => {
   await page.goto("/luminaria/sino?esmalte=anil");
   await page.getByRole("button", { name: "Pôr na sacola" }).click();
-  await expect(bag(page).getByText("4242 4242 4242 4242")).toBeVisible();
-  await expect(bag(page).getByText("Esta loja é uma demonstração")).toBeVisible();
-  await bag(page).getByRole("button", { name: "Pagar" }).click();
-  await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
+  await review(page);
+  await expect(page.getByText("4242 4242 4242 4242")).toBeVisible();
+  await expect(page.getByText("Esta loja é uma demonstração")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Resumo" })).toContainText("R$ 1.480,00");
+  await confirm(page);
   await expect(page.locator("#total")).toHaveText("R$ 1.480,00");
 
   await finish(page, "Pagar");
@@ -80,7 +95,9 @@ test("o pagamento simulado diz o que é, cabe na tela e é acessível", async ({
   }
 });
 
-test("com mais de uma peça, o pagamento e o pedido mostram todas", async ({ page }) => {
+test("com mais de uma peça, a confirmação, o pagamento e o pedido mostram todas", async ({
+  page,
+}) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?esmalte=tomate");
@@ -90,8 +107,7 @@ test("com mais de uma peça, o pagamento e o pedido mostram todas", async ({ pag
     await bag(page).getByRole("button", { name: "Fechar" }).click();
   }
   await page.getByRole("button", { name: /^Sacola/ }).click();
-  await bag(page).getByRole("button", { name: "Pagar" }).click();
-  await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
+  await review(page);
   const summary = page.getByRole("region", { name: "Resumo" }).getByRole("listitem");
   const lamps = page.locator("[class*=stack] > div");
 
@@ -109,6 +125,8 @@ test("com mais de uma peça, o pagamento e o pedido mostram todas", async ({ pag
     await expectAccessible(page);
     expect(await lowContrastTexts(page)).toEqual([]);
   };
+  await expectBoth();
+  await confirm(page);
   await expectBoth();
   await finish(page, "Pagar");
   await expect(title(page, "Pedido pago")).toBeVisible();
@@ -150,28 +168,74 @@ test("voltar pelo navegador e pagar de novo abre outra cobrança com o mesmo tot
   await goToPayment(page);
   const first = page.url();
   await page.goBack();
-  await page.getByRole("button", { name: /^Sacola/ }).click();
-  await bag(page).getByRole("button", { name: "Pagar" }).click();
+  await expect(title(page, "Confirme seu pedido")).toBeVisible();
+  await payButton(page).click();
   await page.waitForURL((url) => url.href.startsWith(SIMULATOR.url) && url.href !== first);
   await expect(page.locator("#total")).toHaveText("R$ 1.290,00");
 });
 
-test("se o pagamento não abre, a sacola avisa e continua como estava", async ({ page }) => {
+test("se o pagamento não abre, a confirmação avisa e continua como estava", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Pôr na sacola" }).click();
-  await expect(bag(page).getByRole("button", { name: "Aumentar" })).toHaveAttribute(
-    "aria-disabled",
-    "false",
-  );
+  await review(page);
   await page.route("**/*", (route, request) =>
     request.method() === "POST"
       ? route.fulfill({ status: 200, contentType: "text/plain", body: "" })
       : route.fallback(),
   );
-  await bag(page).getByRole("button", { name: "Pagar" }).click();
-  await expect(bag(page).getByRole("alert")).toContainText("Sua sacola continua aqui.");
-  await expect(bag(page).getByRole("button", { name: "Pagar" })).toBeVisible();
-  await expect(bag(page).getByText("R$ 1.290,00", { exact: true })).toBeVisible();
+  await payButton(page).click();
+  const alert = page.getByRole("region", { name: "Resumo" }).getByRole("alert");
+  await expect(alert).toContainText("Sua sacola continua guardada.");
+  await expect(payButton(page)).toBeVisible();
+  await expect(page.getByText("R$ 1.290,00", { exact: true })).toBeVisible();
+});
+
+test("se a sacola muda em outra aba, a pessoa confere de novo antes de pagar", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pôr na sacola" }).click();
+  await review(page);
+
+  const other = await context.newPage();
+  await other.goto("/");
+  await other.getByRole("button", { name: "Pôr na sacola" }).click();
+  await expect(bag(other).getByRole("button", { name: "Aumentar" })).toHaveAttribute(
+    "aria-disabled",
+    "false",
+  );
+  await expect(bag(other).getByText("R$ 2.580,00", { exact: true })).toBeVisible();
+  await other.close();
+
+  await payButton(page).click();
+  const summary = page.getByRole("region", { name: "Resumo" });
+  await expect(summary.getByRole("alert")).toContainText("confira antes de seguir");
+  await expect(summary).toContainText("R$ 2.580,00");
+  expect(page.url()).toMatch(/\/confirmar$/);
+  await confirm(page);
+  await expect(page.locator("#total")).toHaveText("R$ 2.580,00");
+});
+
+test("da confirmação dá para voltar e mudar a sacola", async ({ page }) => {
+  await page.goto("/luminaria/lua?esmalte=anil&luz=3500");
+  await page.getByRole("button", { name: "Pôr na sacola" }).click();
+  await review(page);
+  await page.getByRole("link", { name: "Mudar a sacola" }).click();
+  await expect(bag(page).getByRole("button", { name: "Aumentar" })).toBeVisible();
+  // A sala traz a peça que estava sendo comprada, e o endereço volta ao normal.
+  await expect(page).toHaveURL("/?forma=lua&esmalte=anil&luz=3500");
+  await bag(page).getByRole("button", { name: "Remover Lua, esmalte anil" }).click();
+  await expect(bag(page).getByText("Sua sacola está vazia.")).toBeVisible();
+});
+
+test("sem nada na sacola, a confirmação leva de volta à loja", async ({ page }) => {
+  await page.goto("/confirmar");
+  await expect(title(page, "Nada para pagar")).toBeVisible();
+  await expect(payButton(page)).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Voltar para a loja" }).click();
+  await expect(page.getByRole("button", { name: "Pôr na sacola" })).toBeVisible();
 });
 
 test("o endereço do webhook recusa assinatura falsa", async ({ request }) => {
@@ -191,29 +255,38 @@ test("pedido que não existe responde 404", async ({ request }) => {
   expect((await request.get("/pedido/qualquer")).status()).toBe(404);
 });
 
+const layoutProblems = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    if (document.documentElement.scrollWidth > window.innerWidth) found.push("rolagem lateral");
+    for (const element of document.querySelectorAll<HTMLElement>("h1, h2, p, li, a, button")) {
+      const box = element.getBoundingClientRect();
+      if (box.left < 0 || box.right > window.innerWidth + 0.5) {
+        found.push(`fora: ${element.textContent}`);
+      }
+      if (element.matches("a, button") && box.height < 44) {
+        found.push(`alvo pequeno: ${element.textContent}`);
+      }
+    }
+    return found;
+  });
+
 for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {
-  test(`em ${width} px o pedido cabe na tela`, async ({ page, isMobile }) => {
+  test(`em ${width} px a confirmação e o pedido cabem na tela`, async ({ page, isMobile }) => {
     test.skip(isMobile, "As larguras já são cobertas nos perfis de computador");
+    // Duas telas com análise do axe, que leva segundos no WebKit.
+    test.slow();
     await page.setViewportSize({ width, height: 800 });
-    await goToPayment(page);
+    await page.goto("/luminaria/cogumelo?esmalte=tomate");
+    await page.getByRole("button", { name: "Pôr na sacola" }).click();
+    await review(page);
+    await expectAccessible(page);
+    expect(await layoutProblems(page)).toEqual([]);
+    await confirm(page);
     await finish(page, "Pagar");
     await expect(title(page, "Pedido pago")).toBeVisible();
     await expectAccessible(page);
-    const problems = await page.evaluate(() => {
-      const found: string[] = [];
-      if (document.documentElement.scrollWidth > window.innerWidth) found.push("rolagem lateral");
-      for (const element of document.querySelectorAll<HTMLElement>("h1, h2, p, li, a, button")) {
-        const box = element.getBoundingClientRect();
-        if (box.left < 0 || box.right > window.innerWidth + 0.5) {
-          found.push(`fora: ${element.textContent}`);
-        }
-        if (element.matches("a, button") && box.height < 44) {
-          found.push(`alvo pequeno: ${element.textContent}`);
-        }
-      }
-      return found;
-    });
-    expect(problems).toEqual([]);
+    expect(await layoutProblems(page)).toEqual([]);
   });
 }
 
@@ -247,8 +320,9 @@ test("pagar logo depois de mudar a quantidade cobra o que está na tela", async 
   await delayFirstChange(page);
   await bag(page).getByRole("button", { name: "Aumentar" }).click();
   await expect(bag(page).getByText("R$ 2.580,00", { exact: true })).toBeVisible();
-  await bag(page).getByRole("button", { name: "Pagar" }).click();
-  await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
+  await review(page);
+  await expect(page.getByText("R$ 2.580,00", { exact: true })).toBeVisible();
+  await confirm(page);
   await expect(page.locator("#total")).toHaveText("R$ 2.580,00");
 });
 
@@ -258,12 +332,14 @@ test("pagar antes de a primeira peça ser guardada não diz que a sacola está v
   await delayFirstChange(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Pôr na sacola" }).click();
-  await bag(page).getByRole("button", { name: "Pagar" }).click();
-  await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
+  await review(page);
+  await confirm(page);
   await expect(page.locator("#total")).toHaveText("R$ 1.290,00");
 });
 
-test("se a última mudança falha, não abre o pagamento com outro valor", async ({ page }) => {
+test("se a última mudança falha, não segue para a confirmação com outro valor", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Pôr na sacola" }).click();
   await expect(bag(page).getByRole("button", { name: "Aumentar" })).toHaveAttribute(
@@ -282,5 +358,5 @@ test("se a última mudança falha, não abre o pagamento com outro valor", async
   await expect(bag(page).getByRole("alert")).toBeVisible();
   await expect(bag(page).getByText("R$ 1.290,00", { exact: true })).toBeVisible();
   await expect(bag(page).getByRole("button", { name: "Pagar" })).toBeVisible();
-  expect(page.url()).toContain("localhost:3100");
+  expect(page.url()).not.toContain("/confirmar");
 });

@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Glaze } from "@/domain/catalog/types";
-import { formatPrice, formatTotal } from "@/domain/money/format";
 import { LampPage } from "@/features/lamp-page/lamp-page";
-import { LampPhoto } from "@/features/lamp-photo/lamp-photo";
 import type { OrderItem } from "@/server/order/orders";
 import { cancelPayment, checkPayment } from "@/server/payments/actions";
 import type { PaymentState } from "@/server/payments/checkout";
 import action from "@/styles/action.module.css";
 import styles from "./order.module.css";
+import { Summary } from "./summary";
 
 const POLL = 3000;
 
@@ -84,34 +83,10 @@ export function OrderView({ token, initial, placedAt, items, totalCents }: Order
         </>
       }
     >
-      <section className={styles.summary} aria-labelledby="resumo">
-        <h2 id="resumo">Resumo</h2>
-        <ul>
-          {items.map((item) => (
-            <li key={`${item.shapeId}-${item.glazeId}-${item.kelvin}`}>
-              {items.length > 1 && (
-                <span className={styles.photo}>
-                  <LampPhoto shape={item.shapeId} glaze={item.glazeId} lit={lit} sizes="160px" />
-                </span>
-              )}
-              <span>
-                <strong>{item.shapeName}</strong>
-                <br />
-                Esmalte {item.glazeName.toLowerCase()}, luz de {item.kelvin}&nbsp;K
-                <br />
-                {item.quantity} × {formatPrice(item.unitPriceCents)}
-              </span>
-              <span>{formatPrice(item.unitPriceCents * item.quantity)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className={styles.total}>
-          <span>Total</span>
-          <strong>{formatTotal(totalCents)}</strong>
-        </p>
+      <Summary items={items} lit={lit} totalCents={totalCents}>
         <p>Pedido feito em {placedAt}.</p>
         <p>Anoitece é uma marca fictícia, criada como estudo. O pagamento é só de teste.</p>
-      </section>
+      </Summary>
     </LampPage>
   );
 }

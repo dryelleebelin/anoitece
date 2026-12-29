@@ -103,7 +103,7 @@ export function LampPage({
               {problem}
             </p>
           )}
-          <div className={styles.actions}>{actions}</div>
+          {actions && <div className={styles.actions}>{actions}</div>}
         </div>
         {children}
       </main>

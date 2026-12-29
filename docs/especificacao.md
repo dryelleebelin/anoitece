@@ -50,7 +50,8 @@ Os perfis torneados de cada forma, a cena, os materiais e as luzes estão no ane
 3. **Oficina**: desenho técnico com cotas, material, lâmpada, peso e prazo.
 4. **Peça** (`/luminaria/[forma]`): a mesma sala, com título e dados próprios para busca e compartilhamento.
 5. **Sacola** lateral, com quantidade, remoção, total e "Pagar".
-6. **Pedido** (`/pedido/[token]`): a peça comprada acesa, o resumo e a situação do pagamento.
+6. **Confirmação** (`/confirmar`), pedida em 29/12/2026: antes de sair para a Stripe, a pessoa vê as peças acesas, o resumo, o total e o aviso de demonstração. "Pagar", na sacola, leva a ela.
+7. **Pedido** (`/pedido/[token]`): a peça comprada acesa, o resumo e a situação do pagamento.
 
 A combinação fica no endereço (`?esmalte=tomate&luz=3000`), para o link abrir igual.
 

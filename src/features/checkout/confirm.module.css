@@ -1,0 +1,25 @@
+.payment {
+  display: grid;
+  gap: 16px;
+  font-size: 0.9375rem;
+}
+
+.payment strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.problem {
+  padding: 4px 0 4px 14px;
+  border-left: 3px solid currentColor;
+  font-weight: 600;
+}
+
+.edit {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

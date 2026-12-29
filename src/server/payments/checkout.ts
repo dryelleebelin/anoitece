@@ -3,6 +3,7 @@ import { type OrderStatus, readPayment } from "@/domain/order/order";
 import type { Database } from "@/server/db/client";
 import {
   attachSession,
+  CartChangedError,
   createOrder,
   findOrder,
   lockOrder,
@@ -13,13 +14,14 @@ import {
 } from "@/server/order/orders";
 import { openSession, snapshot } from "./stripe";
 
-export type CheckoutError = "empty" | "busy" | "payment";
+export type CheckoutError = "empty" | "changed" | "busy" | "payment";
 export type CheckoutResult = { url: string } | { error: CheckoutError };
 
 export async function startCheckout(
   db: Database,
   stripe: Stripe,
   cartId: string,
+  reviewed: string,
   origin: string,
 ): Promise<CheckoutResult> {
   // Quem voltou da Stripe sem pagar e tenta de novo não pode ficar com duas cobranças abertas.
@@ -35,9 +37,10 @@ export async function startCheckout(
 
   let order: Order | null;
   try {
-    order = await createOrder(db, cartId);
+    order = await createOrder(db, cartId, reviewed);
   } catch (error) {
     if (error instanceof PendingOrderError) return { error: "busy" };
+    if (error instanceof CartChangedError) return { error: "changed" };
     throw error;
   }
   if (!order) return { error: "empty" };

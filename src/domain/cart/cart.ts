@@ -37,6 +37,16 @@ export function summarize(lines: readonly CartLine[]) {
   return { count, totalCents };
 }
 
+/** O que a pessoa conferiu antes de pagar: se isto mudar, ela precisa conferir de novo. */
+export function reviewKey(lines: readonly CartLine[]): string {
+  return lines
+    .filter(({ available }) => available)
+    .map((line) =>
+      [line.shapeId, line.glazeId, line.kelvin, line.quantity, line.unitPriceCents].join("."),
+    )
+    .join("|");
+}
+
 const capped = (quantity: number) => Math.min(MAX_QUANTITY, quantity);
 
 const sameCombination = (a: CartLine, b: CartLine) =>
