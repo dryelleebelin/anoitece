@@ -30,7 +30,7 @@ Next.js, TypeScript, lint, formatação, Vitest, Playwright e CI.
 - [x] Portão: comparação visual não se aplica ainda; só fontes, cores e margens da base
 - [x] Portão: Commits feitos e branch unida à `main` com `--no-ff`
 - [x] Portão: Este arquivo atualizado
-- [ ] CI verde no GitHub (depende do primeiro envio)
+- [x] CI verde no GitHub
 
 ### 2. Cena 3D
 
@@ -127,7 +127,7 @@ README com um vídeo curto ou GIF da luminária acendendo, deploy, compra de tes
 
 - [x] Commit: `docs: escreve README com decisões e limites`
 - [ ] Commit: `chore: prepara versão 1.0.0`
-- [x] Guia de publicação em `docs/publicacao.md`, com GitHub, Neon, Vercel e aviso da Stripe. Nada foi publicado ainda
+- [x] Guia de publicação em `docs/publicacao.md`, com GitHub, Neon, Vercel e aviso da Stripe. Código no GitHub em 29/12/2026; o site ainda não foi ao ar
 - [ ] Portão: Tipos, lint, testes e build sem erro
 - [ ] Portão: Comparação visual com `referencia/`
 - [ ] Portão: Commits feitos e branch unida à `main` com `--no-ff`
@@ -222,7 +222,7 @@ Mudanças pedidas na etapa 9, em 29/12/2026:
 - [ ] TypeScript em modo estrito, sem `any` sem justificativa, sem dependência ou código morto e sem aviso no console.
 - [x] Regras de negócio com pelo menos 90% de linhas cobertas, e os valores da seção 4 conferidos em teste. **Prova:** `npm run test:coverage`, 100% das linhas de `src/domain`.
 - [x] Playwright passa em Chromium, Firefox e WebKit, em tamanho de computador e de celular. **Prova:** 351 testes em 29/12/2026. Outros 60 são pulados por não se aplicarem ao perfil, com o motivo escrito em cada um.
-- [ ] GitHub Actions roda tipos, lint, testes e build a cada envio, e está verde.
+- [x] GitHub Actions roda tipos, lint, testes e build a cada envio, e está verde. **Prova:** execução 52559296724, com as 10 verificações. Sem placa de vídeo, parte dos testes 3D é pulada lá e roda só nesta máquina.
 
 **Entrega**
 
