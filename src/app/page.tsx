@@ -25,6 +25,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       catalog={catalog}
       initial={parseCombination(query, catalog)}
       initialCart={await loadVisitorCart()}
+      initialBagOpen={query.sacola === "aberta"}
       page="home"
     />
   );

@@ -17,7 +17,7 @@ Mudança de escopo só com aprovação da Dryelle.
 
 ## 3. Design e experiência
 
-**Referência:** o protótipo do anexo. A versão navegável fica em https://claude.ai/artifact/T6h6ScP4iyidofw5nbeR4X#anoitece (link privado, só abre na minha conta; o anexo basta).
+**Referência:** o protótipo do anexo. Ele está em `referencia/prototipo.html` e abre direto no navegador.
 
 **Conceito visual:** cor sólida e luz. Cada esmalte traz a cor da parede, e a luminária é grande, fora do centro, sobre uma mesa. Sem caixas, sem fundo branco de loja.
 
@@ -50,7 +50,8 @@ Os perfis torneados de cada forma, a cena, os materiais e as luzes estão no ane
 3. **Oficina**: desenho técnico com cotas, material, lâmpada, peso e prazo.
 4. **Peça** (`/luminaria/[forma]`): a mesma sala, com título e dados próprios para busca e compartilhamento.
 5. **Sacola** lateral, com quantidade, remoção, total e "Pagar".
-6. **Pedido** (`/pedido/[token]`): a peça comprada acesa, o resumo e a situação do pagamento.
+6. **Confirmação** (`/confirmar`), pedida em 29/12/2026: antes de sair para a Stripe, a pessoa vê as peças acesas, o resumo, o total e o aviso de demonstração. "Pagar", na sacola, leva a ela.
+7. **Pedido** (`/pedido/[token]`): a peça comprada acesa, o resumo e a situação do pagamento.
 
 A combinação fica no endereço (`?esmalte=tomate&luz=3000`), para o link abrir igual.
 
@@ -96,7 +97,7 @@ Crie `npm run images`, que abre a cena com o Playwright e gera as 24 imagens (3 
 - Sacola vazia, peça que saiu do catálogo e preço alterado desde a última visita têm mensagem própria.
 
 ### Pagamento em modo de teste
-- Stripe Checkout hospedado, em BRL. O aplicativo se recusa a iniciar se a chave não for de teste (`sk_test_`).
+- Stripe Checkout hospedado, em BRL. O aplicativo se recusa a iniciar se a chave não for de teste (`sk_test_` ou, como aprovado em 29/12/2026, a restrita `rk_test_`).
 - Fluxo: criar o pedido como `pending`, com cópia dos nomes e preços; abrir a sessão do Checkout com o identificador do pedido; redirecionar; confirmar pelo webhook.
 - O webhook lê o corpo bruto e valida a assinatura com `constructEvent`. O pedido só vira `paid` por ele ou por uma consulta do servidor à Stripe, nunca pela página de retorno.
 - O mesmo evento pode chegar mais de uma vez, até ao mesmo tempo. Guarde o identificador do evento com restrição de unicidade e faça a confirmação em uma transação.

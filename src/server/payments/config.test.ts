@@ -11,6 +11,11 @@ describe("readPaymentConfig", () => {
     });
   });
 
+  it("aceita chave de teste restrita, que tem menos permissões", () => {
+    const secretKey = "rk_test_exemplo";
+    expect(readPaymentConfig({ ...valid, STRIPE_SECRET_KEY: secretKey }).secretKey).toBe(secretKey);
+  });
+
   it.each([undefined, "", "sk_live_exemplo", "rk_live_exemplo", "pk_test_exemplo", " sk_test_x"])(
     "recusa a chave %j",
     (key) => {

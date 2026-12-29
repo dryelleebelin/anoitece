@@ -169,20 +169,9 @@
   font: 400 1.75rem var(--font-display);
 }
 
-.payment {
-  display: grid;
-  gap: 14px;
-  padding-top: 12px;
-  font-size: 0.9375rem;
-}
-
-.payment strong {
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.payment .problem {
-  margin-top: 0;
+.pay {
+  flex: none;
+  margin-top: 16px;
 }
 
 .empty {

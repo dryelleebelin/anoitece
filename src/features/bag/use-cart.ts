@@ -7,8 +7,6 @@ import {
   readCart,
   removeFromCart,
 } from "@/server/cart/actions";
-import { pay } from "@/server/payments/actions";
-import type { CheckoutResult } from "@/server/payments/checkout";
 
 export type CartProblem = NonNullable<CartResponse["error"]> | "offline";
 
@@ -70,12 +68,12 @@ export function useCart(initial: CartLine[]) {
       run(() => changeQuantity(id, quantity), { type: "quantity", id, quantity }),
     remove: (id: string) => run(() => removeFromCart(id), { type: "remove", id }),
     /**
-     * Espera a sacola terminar de ser guardada, para cobrar o que está na tela. Se uma
-     * mudança falhar nessa espera, a sacola voltou atrás e a pessoa precisa ver antes.
+     * Espera a sacola terminar de ser guardada, para seguir com o que está na tela. Falso
+     * se uma mudança falhar na espera: a sacola voltou atrás e a pessoa precisa ver antes.
      */
-    pay: (): Promise<CheckoutResult | null> => {
+    saved: (): Promise<boolean> => {
       const before = failures.current;
-      return inOrder(async () => (failures.current === before ? pay() : null));
+      return inOrder(async () => failures.current === before);
     },
   };
 }

@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 
+/** Porta só dos testes, para não disputar com a loja aberta nesta máquina. */
+export const SHOP_URL = "http://localhost:3110";
+
 /** Valores que só existem neste simulador. Não são chaves de nenhuma conta. */
 export const SIMULATOR = {
   port: 3102,

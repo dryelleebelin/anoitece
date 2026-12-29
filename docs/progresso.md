@@ -125,8 +125,9 @@ Todos os estados, acessibilidade, desempenho, imagem de compartilhamento e revis
 
 README com um vídeo curto ou GIF da luminária acendendo, deploy, compra de teste no endereço público e relatório final.
 
-- [ ] Commit: `docs: escreve README com decisões e limites`
+- [x] Commit: `docs: escreve README com decisões e limites`
 - [ ] Commit: `chore: prepara versão 1.0.0`
+- [x] Guia de publicação em `docs/publicacao.md`, com GitHub, Neon, Vercel e aviso da Stripe. Nada foi publicado ainda
 - [ ] Portão: Tipos, lint, testes e build sem erro
 - [ ] Portão: Comparação visual com `referencia/`
 - [ ] Portão: Commits feitos e branch unida à `main` com `--no-ff`
@@ -160,6 +161,11 @@ Encontrados na etapa 8:
 - [x] Em janela quadrada ou deitada até 820 px, o preço caía sobre os esmaltes; em tela baixa, a lista da sacola ficava sem altura
 - [x] Abrir a cena travava a página por até 2,5 s no celular simulado do Lighthouse, com nota 70
 
+Mudanças pedidas na etapa 9, em 29/12/2026:
+
+- [x] Com mais de uma peça, a confirmação, o pagamento e o pedido mostram todas
+- [x] "Pagar" leva à confirmação dentro da loja (`/confirmar`), e a Stripe só abre depois dela. Se a sacola ou um preço mudar nesse meio-tempo, a cobrança não abre e a pessoa confere de novo. **Prova:** `cart.test.ts`, `checkout.test.ts` e `checkout.spec.ts`
+
 ## Limites conhecidos
 
 - O Lighthouse local dá 100 em desempenho, acessibilidade, boas práticas e SEO, mas não toca na página. A abertura do 3D vem no primeiro gesto e foi medida à parte: 0,9 s com o processador 4 vezes mais lento, com a maior tarefa em 0,2 s. Falta medir no endereço público.
@@ -167,7 +173,7 @@ Encontrados na etapa 8:
 - Zoom de 200% foi conferido a partir de janelas de 768 px, o que dá 384 px de largura útil. O desenho vai até 320 px, o limite da WCAG.
 - O projeto usa o driver `pg` também com a Neon, no lugar do driver de WebSocket: aceita transações interativas e é o mesmo dos testes.
 
-- O pagamento foi provado com um simulador local da API da Stripe e eventos assinados pela biblioteca oficial. Falta repetir com a Stripe em modo de teste, que depende da chave.
+- O pagamento foi provado com um simulador local da API da Stripe e eventos assinados pela biblioteca oficial. Em 29/12/2026, a compra também passou na página da Stripe em modo de teste, nesta máquina, com chave restrita (`rk_test_`): duas peças por R$ 2.980,00, cartão recusado e depois aprovado, até "Pedido pago". A confirmação veio da consulta do servidor. O webhook enviado pela própria Stripe ainda não foi testado.
 - Na etapa 7, os testes no navegador passaram em mais de uma execução: com o computador na bateria, a suíte inteira de uma vez esgotou o tempo de 40 testes. Todos passaram ao repetir com menos navegadores.
 - Os testes com banco rodaram em um PostgreSQL 17 instalado à parte. O `compose.yml` ainda não foi executado: o Docker estava desligado.
 - O catálogo fica em cache por 5 minutos nas páginas. A sacola e o pedido leem sempre o preço atual.
@@ -215,7 +221,7 @@ Encontrados na etapa 8:
 
 - [ ] TypeScript em modo estrito, sem `any` sem justificativa, sem dependência ou código morto e sem aviso no console.
 - [x] Regras de negócio com pelo menos 90% de linhas cobertas, e os valores da seção 4 conferidos em teste. **Prova:** `npm run test:coverage`, 100% das linhas de `src/domain`.
-- [x] Playwright passa em Chromium, Firefox e WebKit, em tamanho de computador e de celular. **Prova:** 326 testes em 28/12/2026. Outros 60 são pulados por não se aplicarem ao perfil, com o motivo escrito em cada um.
+- [x] Playwright passa em Chromium, Firefox e WebKit, em tamanho de computador e de celular. **Prova:** 351 testes em 29/12/2026. Outros 60 são pulados por não se aplicarem ao perfil, com o motivo escrito em cada um.
 - [ ] GitHub Actions roda tipos, lint, testes e build a cada envio, e está verde.
 
 **Entrega**

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { loadCart } from "@/server/cart/cart";
+import { addItem, loadCart } from "@/server/cart/cart";
 import { orders, shapes } from "@/server/db/schema";
 import { createOrder, findOrder, PendingOrderError } from "@/server/order/orders";
 import { cancelOrder, checkOrder, startCheckout } from "@/server/payments/checkout";
@@ -8,7 +8,7 @@ import { testDatabase } from "./database";
 import { cogumelo, ORIGIN, testPayments } from "./payments";
 
 const db = testDatabase();
-const { connect, cartWith, checkout } = testPayments(db);
+const { connect, cartWith, review, checkout } = testPayments(db);
 const statusOf = async (token: string) => (await findOrder(db, token))?.status;
 
 describe("criação do pedido", () => {
@@ -52,18 +52,48 @@ describe("criação do pedido", () => {
   it("sacola vazia não vira pedido", async () => {
     const cartId = await cartWith(cogumelo);
     await db.update(shapes).set({ active: false });
-    expect(await startCheckout(db, connect(), cartId, ORIGIN)).toEqual({ error: "empty" });
+    expect(await startCheckout(db, connect(), cartId, await review(cartId), ORIGIN)).toEqual({
+      error: "empty",
+    });
     expect(await db.$count(orders)).toBe(0);
+  });
+
+  it("não abre a cobrança se o preço ou a sacola mudou depois da confirmação", async () => {
+    const cartId = await cartWith(cogumelo);
+    const beforePrice = await review(cartId);
+    await db.update(shapes).set({ priceCents: 135_000 }).where(eq(shapes.id, "cogumelo"));
+    const pay = (reviewed: string) => startCheckout(db, connect(), cartId, reviewed, ORIGIN);
+    expect(await pay(beforePrice)).toEqual({ error: "changed" });
+
+    const beforeItem = await review(cartId);
+    await addItem(db, cartId, cogumelo);
+    expect(await pay(beforeItem)).toEqual({ error: "changed" });
+    expect(await db.$count(orders)).toBe(0);
+    expect(await pay(await review(cartId))).toHaveProperty("url");
   });
 
   it("dois cliques ao mesmo tempo deixam um só pedido pendente", async () => {
     const cartId = await cartWith(cogumelo);
-    const created = await Promise.allSettled([createOrder(db, cartId), createOrder(db, cartId)]);
+    const reviewed = await review(cartId);
+    const created = await Promise.allSettled([
+      createOrder(db, cartId, reviewed),
+      createOrder(db, cartId, reviewed),
+    ]);
     expect(created.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
     expect(created.find(({ status }) => status === "rejected")).toMatchObject({
       reason: expect.any(PendingOrderError),
     });
     expect(await db.$count(orders)).toBe(1);
+  });
+
+  it("uma cobrança aberta antes de o simulador reiniciar não prende a sacola", async () => {
+    const cartId = await cartWith(cogumelo);
+    const { order } = await checkout(cartId);
+    await db.update(orders).set({ stripeSessionId: "cs_test_de-outra-execucao" });
+    expect(await startCheckout(db, connect(), cartId, await review(cartId), ORIGIN)).toHaveProperty(
+      "url",
+    );
+    expect(await statusOf(order.token)).toBe("expired");
   });
 
   it("tentar de novo encerra a cobrança anterior antes de abrir outra", async () => {
@@ -80,7 +110,9 @@ describe("criação do pedido", () => {
     const cartId = await cartWith(cogumelo);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const refused = connect("sk_test_errada");
-    expect(await startCheckout(db, refused, cartId, ORIGIN)).toEqual({ error: "payment" });
+    expect(await startCheckout(db, refused, cartId, await review(cartId), ORIGIN)).toEqual({
+      error: "payment",
+    });
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
     expect(await db.select({ status: orders.status }).from(orders)).toEqual([
@@ -131,7 +163,7 @@ describe("consulta e cancelamento", () => {
     const cartId = await cartWith(cogumelo);
     const { order, url } = await checkout(cartId);
     await finish(url, "sem-aviso");
-    expect(await startCheckout(db, connect(), cartId, ORIGIN)).toEqual({
+    expect(await startCheckout(db, connect(), cartId, await review(cartId), ORIGIN)).toEqual({
       url: `${ORIGIN}/pedido/${order.token}`,
     });
     expect(await db.$count(orders)).toBe(1);

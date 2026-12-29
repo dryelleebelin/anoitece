@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
-import { summarize } from "@/domain/cart/cart";
+import { reviewKey, summarize } from "@/domain/cart/cart";
 import { canTransition, type OrderStatus } from "@/domain/order/order";
 import { type Executor, loadCart } from "@/server/cart/cart";
 import type { Database } from "@/server/db/client";
@@ -15,6 +15,9 @@ export type Order = typeof orders.$inferSelect & { items: OrderItem[] };
 
 /** Já existe um pedido em andamento para esta sacola, talvez em outra aba. */
 export class PendingOrderError extends Error {}
+
+/** A sacola ou um preço mudou depois que a pessoa conferiu o pedido. */
+export class CartChangedError extends Error {}
 
 function loadItems(db: Executor, orderId: string): Promise<OrderItem[]> {
   return db
@@ -44,13 +47,21 @@ export function pendingOrders(db: Executor, cartId: string) {
     .where(and(eq(orders.cartId, cartId), eq(orders.status, "pending")));
 }
 
-/** Copia nomes e preços do banco para o pedido. Devolve nulo se não há o que comprar. */
-export async function createOrder(db: Database, cartId: string): Promise<Order | null> {
+/**
+ * Copia nomes e preços do banco para o pedido. Devolve nulo se não há o que comprar.
+ * O que a pessoa conferiu só serve para comparar: o valor cobrado vem sempre do banco.
+ */
+export async function createOrder(
+  db: Database,
+  cartId: string,
+  reviewed: string,
+): Promise<Order | null> {
   return db.transaction(async (tx) => {
     // Segura a sacola: uma mudança em outra aba espera o pedido ficar pronto.
     await tx.select({ id: carts.id }).from(carts).where(eq(carts.id, cartId)).for("update");
     const lines = (await loadCart(tx, cartId)).filter(({ available }) => available);
     if (lines.length === 0) return null;
+    if (reviewKey(lines) !== reviewed) throw new CartChangedError();
 
     const [order] = await tx
       .insert(orders)

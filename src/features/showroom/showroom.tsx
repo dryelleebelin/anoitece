@@ -22,15 +22,23 @@ type ShowroomProps = {
   catalog: Catalog;
   initial: Combination;
   initialCart: CartLine[];
+  /** Quem volta da confirmação para mudar a sacola já a encontra aberta. */
+  initialBagOpen?: boolean;
   /** Na página de uma peça, a forma faz parte do caminho. Na inicial, da busca. */
   page: "home" | "product";
 };
 
 /** A página inteira é a sala: a peça escolhida e a luz valem para tudo que está nela. */
-export function Showroom({ catalog, initial, initialCart, page }: ShowroomProps) {
+export function Showroom({
+  catalog,
+  initial,
+  initialCart,
+  initialBagOpen = false,
+  page,
+}: ShowroomProps) {
   const [combination, setCombination] = useState(initial);
   const [lit, setLit] = useState(false);
-  const [bagOpen, setBagOpen] = useState(false);
+  const [bagOpen, setBagOpen] = useState(initialBagOpen);
   const cart = useCart(initialCart);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -129,7 +137,7 @@ export function Showroom({ catalog, initial, initialCart, page }: ShowroomProps)
         lit={lit}
         onClose={() => setBagOpen(false)}
         onQuantity={cart.setQuantity}
-        onPay={cart.pay}
+        onSaved={cart.saved}
         onRemove={cart.remove}
       />
     </div>

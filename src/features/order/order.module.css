@@ -25,6 +25,7 @@
 }
 
 .summary li > :last-child {
+  flex: none;
   margin-left: auto;
   white-space: nowrap;
 }
@@ -58,4 +59,10 @@
     width: auto;
     padding-top: 28px;
   }
+}
+
+.notice {
+  display: block;
+  margin-top: 4px;
+  font-weight: 600;
 }
