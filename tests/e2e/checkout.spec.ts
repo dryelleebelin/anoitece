@@ -337,6 +337,47 @@ test("pagar antes de a primeira peça ser guardada não diz que a sacola está v
   await expect(page.locator("#total")).toHaveText("R$ 1.290,00");
 });
 
+test("ir para a confirmação vence a atualização da página que ainda estava em curso", async ({
+  page,
+}) => {
+  // Se o endereço muda enquanto a sacola é guardada, o Next.js atualiza a página depois.
+  // Aqui, guardar e atualizar demoram.
+  const isRefresh = (address: string) => {
+    const { pathname, searchParams } = new URL(address);
+    return pathname === "/" && searchParams.has("_rsc");
+  };
+  await page.route(
+    (url) => isRefresh(url.href),
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      await route.fallback().catch(() => undefined);
+    },
+  );
+  await delayFirstChange(page);
+  await page.goto("/");
+  const refresh = page.waitForRequest((request) => isRefresh(request.url()));
+  await page.getByRole("button", { name: "Pôr na sacola" }).click();
+  // A sala faz isto 0,2 s depois de cada escolha: quem é rápido põe a peça na sacola antes.
+  await page.evaluate(() => window.history.replaceState(null, "", window.location.href));
+  await refresh;
+  await review(page);
+  await page.waitForTimeout(3500);
+  await expect(title(page, "Confirme seu pedido")).toBeVisible();
+  await confirm(page);
+  await expect(page.locator("#total")).toHaveText("R$ 1.290,00");
+});
+
+test("voltar da confirmação pelo navegador mostra a sacola como ficou", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pôr na sacola" }).click();
+  const increase = bag(page).getByRole("button", { name: "Aumentar" });
+  await expect(increase).toHaveAttribute("aria-disabled", "false");
+  await increase.click();
+  await review(page);
+  await page.goBack();
+  await expect(page.getByRole("button", { name: /^Sacola/ })).toContainText("2");
+});
+
 test("se a última mudança falha, não segue para a confirmação com outro valor", async ({
   page,
 }) => {

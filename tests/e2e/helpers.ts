@@ -11,10 +11,6 @@ const FIREFOX_FONT_NOTICE = /\.woff2” preloaded with link preload was not used
 // O Playwright mede a página antes de ela terminar de carregar, e o Firefox reclama dele.
 const FIREFOX_PLAYWRIGHT_NOTICE = /Layout was forced before .*debugger eval code/;
 
-/** O mesmo aviso no Safari e no Firefox, que não mostra o texto do erro ao Playwright. */
-const CANCELLED_REFRESH =
-  /^(Failed to fetch RSC payload for .*)?TypeError: Load failed$|^JSHandle@object$/;
-
 type Options = {
   /** Os testes de interface rodam sem WebGL, que a loja precisa suportar. */
   webgl: boolean;
@@ -27,13 +23,6 @@ export const test = base.extend<Options>({
   cleanConsole: [
     async ({ page, webgl }, use) => {
       const problems: string[] = [];
-      // Ao sair para o pagamento, o Safari e o Firefox cancelam a atualização que o Next.js
-      // pede depois de gravar o cookie da sacola, e ele anota. Cada cancelamento perdoa um aviso.
-      let cancelledRefreshes = 0;
-      page.on("requestfailed", (request) => {
-        const cancelled = /cancel|NS_BINDING_ABORTED/i.test(request.failure()?.errorText ?? "");
-        if (cancelled && new URL(request.url()).searchParams.has("_rsc")) cancelledRefreshes += 1;
-      });
       page.on("console", (message) => {
         if (!["error", "warning"].includes(message.type())) return;
         if (webgl && FIREFOX_TEXTURE_NOTICE.test(message.text())) return;
@@ -53,10 +42,7 @@ export const test = base.extend<Options>({
         });
       }
       await use();
-      const real = problems.filter(
-        (text) => !CANCELLED_REFRESH.test(text) || cancelledRefreshes-- <= 0,
-      );
-      expect(real).toEqual([]);
+      expect(problems).toEqual([]);
     },
     { auto: true },
   ],
