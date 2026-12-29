@@ -221,7 +221,7 @@ Mudanças pedidas na etapa 9, em 29/12/2026:
 
 - [ ] TypeScript em modo estrito, sem `any` sem justificativa, sem dependência ou código morto e sem aviso no console.
 - [x] Regras de negócio com pelo menos 90% de linhas cobertas, e os valores da seção 4 conferidos em teste. **Prova:** `npm run test:coverage`, 100% das linhas de `src/domain`.
-- [x] Playwright passa em Chromium, Firefox e WebKit, em tamanho de computador e de celular. **Prova:** 326 testes em 28/12/2026. Outros 60 são pulados por não se aplicarem ao perfil, com o motivo escrito em cada um.
+- [x] Playwright passa em Chromium, Firefox e WebKit, em tamanho de computador e de celular. **Prova:** 351 testes em 29/12/2026. Outros 60 são pulados por não se aplicarem ao perfil, com o motivo escrito em cada um.
 - [ ] GitHub Actions roda tipos, lint, testes e build a cada envio, e está verde.
 
 **Entrega**
