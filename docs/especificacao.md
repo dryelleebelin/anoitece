@@ -17,7 +17,7 @@ Mudança de escopo só com aprovação da Dryelle.
 
 ## 3. Design e experiência
 
-**Referência:** o protótipo do anexo. A versão navegável fica em https://claude.ai/artifact/T6h6ScP4iyidofw5nbeR4X#anoitece (link privado, só abre na minha conta; o anexo basta).
+**Referência:** o protótipo do anexo. Ele está em `referencia/prototipo.html` e abre direto no navegador.
 
 **Conceito visual:** cor sólida e luz. Cada esmalte traz a cor da parede, e a luminária é grande, fora do centro, sobre uma mesa. Sem caixas, sem fundo branco de loja.
 
