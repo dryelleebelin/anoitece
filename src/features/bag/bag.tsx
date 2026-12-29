@@ -128,7 +128,7 @@ function Line({ line, lit, onQuantity, onRemove }: LineProps) {
       <div className={styles.details}>
         <p className={styles.name}>{line.shapeName}</p>
         <p>
-          Esmalte {line.glazeName.toLowerCase()}, luz de {line.kelvin} K
+          Esmalte {line.glazeName.toLowerCase()}, luz de {line.kelvin}&nbsp;K
         </p>
         {!available && (
           <p className={styles.notice}>Saiu do catálogo e não entra no total. Você pode remover.</p>

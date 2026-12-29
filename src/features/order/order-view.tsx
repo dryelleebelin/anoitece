@@ -100,7 +100,7 @@ export function OrderView({ token, initial, placedAt, items, totalCents }: Order
               <span>
                 <strong>{item.shapeName}</strong>
                 <br />
-                Esmalte {item.glazeName.toLowerCase()}, luz de {item.kelvin} K
+                Esmalte {item.glazeName.toLowerCase()}, luz de {item.kelvin}&nbsp;K
                 <br />
                 {item.quantity} × {formatPrice(item.unitPriceCents)}
               </span>
