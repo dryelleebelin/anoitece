@@ -56,7 +56,9 @@ flowchart LR
 
 **A loja não inicia com chave real.** Se a chave não começa com `sk_test_` ou `rk_test_` (a restrita, com menos permissões), o processo encerra.
 
-**Uma fila de envios na sacola.** Pagar logo depois de mudar a quantidade poderia cobrar a sacola antiga. As mudanças saem uma por vez, e o pagamento espera a última.
+**A pessoa paga o que conferiu.** A tela de confirmação envia de volta o que mostrou, só para comparar. Se a sacola ou um preço mudou, a cobrança não abre e o resumo é atualizado. O valor cobrado vem sempre do banco.
+
+**Uma fila de envios na sacola.** Pagar logo depois de mudar a quantidade poderia cobrar a sacola antiga. As mudanças saem uma por vez, e a confirmação espera a última.
 
 **Contraste medido na tela.** O axe não avalia texto sobre imagem. Um teste lê os pixels atrás de cada texto da sala, acesa e apagada, e exige o mínimo da WCAG AA.
 
@@ -86,7 +88,7 @@ Para receber as confirmações de pagamento nesta máquina, use a Stripe CLI e c
 stripe listen --forward-to localhost:3000/api/stripe/webhook
 ```
 
-Na página de pagamento, use o cartão `4242 4242 4242 4242`, com qualquer validade futura e qualquer código.
+Na página da Stripe, use o cartão `4242 4242 4242 4242`, com qualquer validade futura e qualquer código.
 
 ## Como testar
 

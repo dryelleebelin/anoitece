@@ -160,6 +160,11 @@ Encontrados na etapa 8:
 - [x] Em janela quadrada ou deitada até 820 px, o preço caía sobre os esmaltes; em tela baixa, a lista da sacola ficava sem altura
 - [x] Abrir a cena travava a página por até 2,5 s no celular simulado do Lighthouse, com nota 70
 
+Mudanças pedidas na etapa 9, em 29/12/2026:
+
+- [x] Com mais de uma peça, a confirmação, o pagamento e o pedido mostram todas
+- [x] "Pagar" leva à confirmação dentro da loja (`/confirmar`), e a Stripe só abre depois dela. Se a sacola ou um preço mudar nesse meio-tempo, a cobrança não abre e a pessoa confere de novo. **Prova:** `cart.test.ts`, `checkout.test.ts` e `checkout.spec.ts`
+
 ## Limites conhecidos
 
 - O Lighthouse local dá 100 em desempenho, acessibilidade, boas práticas e SEO, mas não toca na página. A abertura do 3D vem no primeiro gesto e foi medida à parte: 0,9 s com o processador 4 vezes mais lento, com a maior tarefa em 0,2 s. Falta medir no endereço público.
