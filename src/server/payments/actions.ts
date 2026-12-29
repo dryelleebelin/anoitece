@@ -13,13 +13,14 @@ import {
 } from "./checkout";
 import { getPayments } from "./stripe";
 
-export async function pay(): Promise<CheckoutResult> {
+/** Recebe o que a pessoa conferiu, no formato de `reviewKey`. */
+export async function pay(reviewed: unknown): Promise<CheckoutResult> {
   const cartId = await readCartId();
   if (!cartId) return { error: "empty" };
   // O Next.js já recusou o pedido se a origem não fosse a do próprio site.
   const origin = (await headers()).get("origin");
   if (!origin) return { error: "payment" };
-  return startCheckout(getDatabase(), getPayments().stripe, cartId, origin);
+  return startCheckout(getDatabase(), getPayments().stripe, cartId, String(reviewed), origin);
 }
 
 export async function checkPayment(value: unknown): Promise<PaymentState | null> {

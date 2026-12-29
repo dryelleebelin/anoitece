@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll } from "vitest";
-import { addItem } from "@/server/cart/cart";
+import { reviewKey } from "@/domain/cart/cart";
+import { addItem, loadCart } from "@/server/cart/cart";
 import type { Database } from "@/server/db/client";
 import { orders } from "@/server/db/schema";
 import { startCheckout } from "@/server/payments/checkout";
@@ -39,10 +40,13 @@ export function testPayments(db: Database) {
     return cartId;
   }
 
+  /** O que a pessoa vê na confirmação, com a sacola e os preços de agora. */
+  const review = async (cartId: string) => reviewKey(await loadCart(db, cartId));
+
   /** Leva a sacola até a página de pagamento e devolve o pedido e a sessão aberta. */
   async function checkout(cartId: string) {
     const stripe = connect();
-    const result = await startCheckout(db, stripe, cartId, ORIGIN);
+    const result = await startCheckout(db, stripe, cartId, await review(cartId), ORIGIN);
     if ("error" in result) throw new Error(result.error);
     const [order] = await db.select().from(orders).where(eq(orders.status, "pending"));
     if (!order?.stripeSessionId) throw new Error("Pedido sem sessão");
@@ -50,5 +54,5 @@ export function testPayments(db: Database) {
     return { order, session: session as FakeSession, url: result.url };
   }
 
-  return { connect, cartWith, checkout };
+  return { connect, cartWith, review, checkout };
 }

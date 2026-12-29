@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { reviewKey } from "@/domain/cart/cart";
 import { addItem, loadCart } from "@/server/cart/cart";
 import { orders, stripeEvents } from "@/server/db/schema";
 import { attachSession, createOrder } from "@/server/order/orders";
@@ -17,7 +18,7 @@ async function paidSession() {
   const { cartId } = await addItem(db, null, item);
   if (!cartId) throw new Error("Sacola não criada");
   await addItem(db, cartId, item);
-  const order = await createOrder(db, cartId);
+  const order = await createOrder(db, cartId, reviewKey(await loadCart(db, cartId)));
   if (!order) throw new Error("Pedido não criado");
   await attachSession(db, order.id, "cs_test_unica");
   // Uma unidade a mais depois do pedido: se o pagamento valesse duas vezes, ela sumiria.

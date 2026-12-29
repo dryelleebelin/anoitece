@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CartLine, applyChange, MAX_QUANTITY, summarize } from "./cart";
+import { type CartLine, applyChange, MAX_QUANTITY, reviewKey, summarize } from "./cart";
 
 const line = (change: Partial<CartLine> = {}): CartLine => ({
   id: "linha-1",
@@ -16,6 +16,29 @@ const line = (change: Partial<CartLine> = {}): CartLine => ({
 });
 const sino = line({ id: "linha-2", shapeId: "sino", shapeName: "Sino", unitPriceCents: 148_000 });
 const lua = line({ id: "linha-3", shapeId: "lua", shapeName: "Lua", unitPriceCents: 169_000 });
+
+describe("reviewKey", () => {
+  const reviewed = reviewKey([line(), sino]);
+
+  it("é a mesma enquanto a compra é a mesma", () => {
+    expect(reviewKey([line({ id: "outra", seenPriceCents: 1 }), sino])).toBe(reviewed);
+  });
+
+  it.each([
+    ["o preço", [line({ unitPriceCents: 129_100 }), sino]],
+    ["a quantidade", [line({ quantity: 2 }), sino]],
+    ["o esmalte", [line({ glazeId: "anil" }), sino]],
+    ["a luz", [line({ kelvin: 2800 }), sino]],
+    ["a lista de peças", [line(), sino, lua]],
+    ["o que está à venda", [line(), { ...sino, available: false }]],
+  ])("muda quando muda %s", (_, lines) => {
+    expect(reviewKey(lines)).not.toBe(reviewed);
+  });
+
+  it("peça que já estava fora do catálogo não conta", () => {
+    expect(reviewKey([line(), sino, { ...lua, available: false }])).toBe(reviewed);
+  });
+});
 
 describe("summarize", () => {
   it("Cogumelo, Sino e Lua, um de cada, somam R$ 4.460,00", () => {
