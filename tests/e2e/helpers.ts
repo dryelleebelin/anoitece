@@ -11,6 +11,9 @@ const FIREFOX_FONT_NOTICE = /\.woff2” preloaded with link preload was not used
 // O Playwright mede a página antes de ela terminar de carregar, e o Firefox reclama dele.
 const FIREFOX_PLAYWRIGHT_NOTICE = /Layout was forced before .*debugger eval code/;
 
+// Sem placa de vídeo, o Firefox avisa quando `hasFastWebgl` pergunta por ela.
+const FIREFOX_PROBE_NOTICE = /Failed to create WebGL context: [^]*debugger eval code/;
+
 type Options = {
   /** Os testes de interface rodam sem WebGL, que a loja precisa suportar. */
   webgl: boolean;
@@ -26,6 +29,7 @@ export const test = base.extend<Options>({
       page.on("console", (message) => {
         if (!["error", "warning"].includes(message.type())) return;
         if (webgl && FIREFOX_TEXTURE_NOTICE.test(message.text())) return;
+        if (webgl && FIREFOX_PROBE_NOTICE.test(message.text())) return;
         if (FIREFOX_FONT_NOTICE.test(message.text())) return;
         if (FIREFOX_PLAYWRIGHT_NOTICE.test(message.text())) return;
         problems.push(message.text());
@@ -49,6 +53,17 @@ export const test = base.extend<Options>({
 });
 
 export { expect };
+
+/**
+ * Navegador de teste desenha devagar, e a loja trocaria a cena por imagens. Onde interessa o
+ * comportamento do 3D, os quadros chegam com 16 ms entre si.
+ */
+export const steadyFrames = (page: Page) =>
+  page.addInitScript(() => {
+    const original = window.requestAnimationFrame.bind(window);
+    let time = 0;
+    window.requestAnimationFrame = (callback) => original(() => callback((time += 16)));
+  });
 
 /** O CI não tem placa de vídeo, e lá a loja usa as imagens prontas, como deve. */
 export const hasFastWebgl = (page: Page) =>

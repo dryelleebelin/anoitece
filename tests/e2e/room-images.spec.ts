@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, firstGesture, hasFastWebgl, test } from "./helpers";
+import { expect, firstGesture, hasFastWebgl, steadyFrames, test } from "./helpers";
 
 const room = (page: Page) => page.getByRole("region", { name: "Sala" });
 
@@ -68,6 +68,9 @@ test.describe("sem WebGL", () => {
 test.describe("com WebGL", () => {
   test.use({ webgl: true });
   test.describe.configure({ mode: "serial" });
+  test.beforeEach(() => {
+    test.slow(Boolean(process.env.CI), "Sem placa de vídeo, cada quadro demora");
+  });
 
   // Para provar que nada foi baixado, só resta dar tempo para que fosse.
   const DOWNLOAD_TIME = 1500;
@@ -83,6 +86,7 @@ test.describe("com WebGL", () => {
   };
 
   test("a cena só é baixada quando a pessoa começa a usar a página", async ({ page }) => {
+    await steadyFrames(page);
     const downloaded = openedScene(page);
     await page.goto("/");
     test.skip(!(await hasFastWebgl(page)), "Navegador de teste sem aceleração de vídeo");
@@ -134,6 +138,7 @@ test.describe("com WebGL", () => {
   }
 
   test("perder o WebGL no meio do uso mantém a sala funcionando", async ({ page }) => {
+    await steadyFrames(page);
     await page.goto("/");
     test.skip(!(await hasFastWebgl(page)), "Navegador de teste sem aceleração de vídeo");
     await firstGesture(page);
