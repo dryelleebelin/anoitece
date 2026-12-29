@@ -1,3 +1,4 @@
+import { lowContrastTexts } from "./contrast";
 import { expect, expectAccessible, test } from "./helpers";
 
 const shapes = [
@@ -117,4 +118,70 @@ test("a sala é acessível, apagada e acesa", async ({ page }) => {
   await expectAccessible(page);
   await page.getByRole("button", { name: "Acender" }).click();
   await expectAccessible(page);
+});
+
+test.describe("com movimento reduzido", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("acender troca a cor de todos os textos na hora", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Acender" }).click();
+    const colors = await page
+      .getByRole("region", { name: "Sala" })
+      .locator("h1, p, a, label, strong, span:not(:empty), button")
+      .evaluateAll((elements) => [
+        ...new Set(elements.map((element) => getComputedStyle(element).color)),
+      ]);
+    // O texto claro e o texto escuro dos dois botões cheios.
+    expect(colors.sort()).toEqual(["rgb(255, 241, 221)", "rgb(42, 20, 5)"].sort());
+  });
+
+  // O Anil a 4000 K é a sala mais clara, e o Tomate, a de cor mais forte.
+  for (const query of ["esmalte=anil&luz=4000", "esmalte=tomate&luz=2200"]) {
+    test(`os textos sobre a sala acesa se leem bem (${query})`, async ({ page, isMobile }) => {
+      test.slow();
+      const sizes = isMobile ? [360, 390, 768] : [1024, 1280, 1920];
+      for (const width of sizes) {
+        await page.setViewportSize({ width, height: width < 700 ? 760 : 1024 * 0.75 });
+        for (const shape of ["cogumelo", "sino", "lua"]) {
+          await page.goto(`/?forma=${shape}&${query}`);
+          expect(await lowContrastTexts(page), `${shape} apagada, ${width} px`).toEqual([]);
+          await page.getByRole("button", { name: "Acender" }).click();
+          expect(await lowContrastTexts(page), `${shape} acesa, ${width} px`).toEqual([]);
+        }
+      }
+    });
+  }
+});
+
+test("os controles não se sobrepõem em janelas baixas, quadradas ou com zoom", async ({ page }) => {
+  await page.goto("/");
+  for (const [width, height] of [
+    [1024, 768],
+    [960, 540],
+    [844, 390],
+    [768, 768],
+    [640, 450],
+    [360, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const overlaps = await page.getByRole("region", { name: "Sala" }).evaluate((room) => {
+      const parts = [...room.querySelectorAll("button, input, a, strong, label")].filter(
+        (part) => part.getBoundingClientRect().width > 0,
+      );
+      return parts.flatMap((first, index) =>
+        parts.slice(index + 1).flatMap((second) => {
+          const [a, b] = [first.getBoundingClientRect(), second.getBoundingClientRect()];
+          const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          return across > 3 && down > 3 ? [`${first.textContent} / ${second.textContent}`] : [];
+        }),
+      );
+    });
+    expect(overlaps, `${width} × ${height}`).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `rolagem lateral em ${width} × ${height}`,
+    ).toBe(true);
+  }
 });

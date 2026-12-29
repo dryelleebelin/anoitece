@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Glaze } from "@/domain/catalog/types";
 import { formatPrice, formatTotal } from "@/domain/money/format";
-import { LampImage } from "@/features/lamp-image/lamp-image";
+import { LampPage } from "@/features/lamp-page/lamp-page";
 import { LampPhoto } from "@/features/lamp-photo/lamp-photo";
 import type { OrderItem } from "@/server/order/orders";
 import { cancelPayment, checkPayment } from "@/server/payments/actions";
@@ -49,99 +49,73 @@ export function OrderView({ token, initial, placedAt, items, totalCents }: Order
   const { state, problem, canceling, cancel } = usePayment(token, initial);
   const [first] = items;
   if (!first) throw new Error("Pedido sem itens");
-  const { wall, ink } = first.glaze;
   // A luminária acende quando o pagamento é confirmado, e a página anoitece junto.
   const lit = state.status === "paid";
   const { title, text } = STATES[state.status];
 
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty("--wall", wall);
-    root.style.setProperty("--ink", ink);
-    root.toggleAttribute("data-night", lit);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", lit ? ink : wall);
-    return () => root.removeAttribute("data-night");
-  }, [wall, ink, lit]);
-
   return (
-    <div
-      className={styles.house}
-      data-lit={lit}
-      style={{ "--wall": wall, "--ink": ink } as CSSProperties}
-    >
-      <main className={styles.order}>
-        <div className={styles.scene}>
-          <LampImage shape={first.shapeId} glaze={first.glazeId} lit={lit} kelvin={first.kelvin} />
-        </div>
-
-        <header className={styles.header}>
-          <Link href="/">Anoitece</Link>
-        </header>
-
-        <div className={styles.state}>
-          <div role="status">
-            <h1>{title}</h1>
-            <p>{text}</p>
-          </div>
-          {problem && (
-            <p className={styles.problem} role="alert">
-              {problem}
-            </p>
+    <LampPage
+      title={title}
+      text={text}
+      shape={first.shapeId}
+      glaze={first.glaze}
+      kelvin={first.kelvin}
+      lit={lit}
+      problem={problem}
+      actions={
+        <>
+          {state.status === "open" && (
+            <>
+              <a className={action.action} href={state.url}>
+                Continuar pagamento
+              </a>
+              <button
+                type="button"
+                className={styles.cancel}
+                aria-disabled={canceling}
+                onClick={() => !canceling && void cancel()}
+              >
+                {canceling ? "Cancelando" : "Cancelar pedido"}
+              </button>
+            </>
           )}
-          <div className={styles.actions}>
-            {state.status === "open" && (
-              <>
-                <a className={action.action} href={state.url}>
-                  Continuar pagamento
-                </a>
-                <button
-                  type="button"
-                  className={styles.cancel}
-                  aria-disabled={canceling}
-                  onClick={() => !canceling && void cancel()}
-                >
-                  {canceling ? "Cancelando" : "Cancelar pedido"}
-                </button>
-              </>
-            )}
-            {["paid", "expired", "canceled"].includes(state.status) && (
-              <Link className={action.action} href="/">
-                Voltar para a loja
-              </Link>
-            )}
-          </div>
-        </div>
-
-        <section className={styles.summary} aria-labelledby="resumo">
-          <h2 id="resumo">Resumo</h2>
-          <ul>
-            {items.map((item) => (
-              <li key={`${item.shapeId}-${item.glazeId}-${item.kelvin}`}>
-                {items.length > 1 && (
-                  <span className={styles.photo}>
-                    <LampPhoto shape={item.shapeId} glaze={item.glazeId} lit={lit} sizes="160px" />
-                  </span>
-                )}
-                <span>
-                  <strong>{item.shapeName}</strong>
-                  <br />
-                  Esmalte {item.glazeName.toLowerCase()}, luz de {item.kelvin} K
-                  <br />
-                  {item.quantity} × {formatPrice(item.unitPriceCents)}
+          {["paid", "expired", "canceled"].includes(state.status) && (
+            <Link className={action.action} href="/">
+              Voltar para a loja
+            </Link>
+          )}
+        </>
+      }
+    >
+      <section className={styles.summary} aria-labelledby="resumo">
+        <h2 id="resumo">Resumo</h2>
+        <ul>
+          {items.map((item) => (
+            <li key={`${item.shapeId}-${item.glazeId}-${item.kelvin}`}>
+              {items.length > 1 && (
+                <span className={styles.photo}>
+                  <LampPhoto shape={item.shapeId} glaze={item.glazeId} lit={lit} sizes="160px" />
                 </span>
-                <span>{formatPrice(item.unitPriceCents * item.quantity)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className={styles.total}>
-            <span>Total</span>
-            <strong>{formatTotal(totalCents)}</strong>
-          </p>
-          <p>Pedido feito em {placedAt}.</p>
-          <p>Anoitece é uma marca fictícia, criada como estudo. O pagamento é só de teste.</p>
-        </section>
-      </main>
-    </div>
+              )}
+              <span>
+                <strong>{item.shapeName}</strong>
+                <br />
+                Esmalte {item.glazeName.toLowerCase()}, luz de {item.kelvin} K
+                <br />
+                {item.quantity} × {formatPrice(item.unitPriceCents)}
+              </span>
+              <span>{formatPrice(item.unitPriceCents * item.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className={styles.total}>
+          <span>Total</span>
+          <strong>{formatTotal(totalCents)}</strong>
+        </p>
+        <p>Pedido feito em {placedAt}.</p>
+        <p>Anoitece é uma marca fictícia, criada como estudo. O pagamento é só de teste.</p>
+      </section>
+    </LampPage>
   );
 }
 

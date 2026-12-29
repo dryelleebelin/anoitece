@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { signedEvent, SIMULATOR } from "../stripe/sessions";
+import { lowContrastTexts } from "./contrast";
 import { expect, expectAccessible, test } from "./helpers";
 
 const bag = (page: Page) => page.getByRole("dialog", { name: "Sacola" });
@@ -160,3 +161,71 @@ for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {
     expect(problems).toEqual([]);
   });
 }
+
+test("o pedido pago se lê bem com a luz mais clara", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await goToPayment(page, "/luminaria/lua?esmalte=anil&luz=4000");
+  await finish(page, "Pagar");
+  await expect(title(page, "Pedido pago")).toBeVisible();
+  expect(await lowContrastTexts(page)).toEqual([]);
+});
+
+/** Segura o primeiro envio ao servidor, como em uma rede ruim. Os seguintes passam direto. */
+async function delayFirstChange(page: Page) {
+  let first = true;
+  await page.route("**/*", async (route, request) => {
+    if (request.method() === "POST" && first) {
+      first = false;
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+    await route.fallback();
+  });
+}
+
+test("pagar logo depois de mudar a quantidade cobra o que está na tela", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pôr na sacola" }).click();
+  await expect(bag(page).getByRole("button", { name: "Aumentar" })).toHaveAttribute(
+    "aria-disabled",
+    "false",
+  );
+  await delayFirstChange(page);
+  await bag(page).getByRole("button", { name: "Aumentar" }).click();
+  await expect(bag(page).getByText("R$ 2.580,00", { exact: true })).toBeVisible();
+  await bag(page).getByRole("button", { name: "Pagar" }).click();
+  await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
+  await expect(page.locator("#total")).toHaveText("258000");
+});
+
+test("pagar antes de a primeira peça ser guardada não diz que a sacola está vazia", async ({
+  page,
+}) => {
+  await delayFirstChange(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pôr na sacola" }).click();
+  await bag(page).getByRole("button", { name: "Pagar" }).click();
+  await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
+  await expect(page.locator("#total")).toHaveText("129000");
+});
+
+test("se a última mudança falha, não abre o pagamento com outro valor", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pôr na sacola" }).click();
+  await expect(bag(page).getByRole("button", { name: "Aumentar" })).toHaveAttribute(
+    "aria-disabled",
+    "false",
+  );
+  let first = true;
+  await page.route("**/*", async (route, request) => {
+    if (request.method() !== "POST" || !first) return route.fallback();
+    first = false;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fulfill({ status: 200, contentType: "text/plain", body: "" });
+  });
+  await bag(page).getByRole("button", { name: "Aumentar" }).click();
+  await bag(page).getByRole("button", { name: "Pagar" }).click();
+  await expect(bag(page).getByRole("alert")).toBeVisible();
+  await expect(bag(page).getByText("R$ 1.290,00", { exact: true })).toBeVisible();
+  await expect(bag(page).getByRole("button", { name: "Pagar" })).toBeVisible();
+  expect(page.url()).toContain("localhost:3100");
+});

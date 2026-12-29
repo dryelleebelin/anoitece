@@ -8,6 +8,9 @@ const FIREFOX_TEXTURE_NOTICE =
 // O Next.js repõe as tags de pré-carga quando o endereço muda. As fontes já estão em uso.
 const FIREFOX_FONT_NOTICE = /\.woff2” preloaded with link preload was not used/;
 
+/** O mesmo aviso no Safari e no Firefox, que não mostra o texto do erro ao Playwright. */
+const CANCELLED_REFRESH = new Set(["TypeError: Load failed", "JSHandle@object"]);
+
 type Options = {
   /** Os testes de interface rodam sem WebGL, que a loja precisa suportar. */
   webgl: boolean;
@@ -20,6 +23,13 @@ export const test = base.extend<Options>({
   cleanConsole: [
     async ({ page, webgl }, use) => {
       const problems: string[] = [];
+      // Ao sair para o pagamento, o Safari e o Firefox cancelam a atualização que o Next.js
+      // pede depois de gravar o cookie da sacola, e ele anota. Cada cancelamento perdoa um aviso.
+      let cancelledRefreshes = 0;
+      page.on("requestfailed", (request) => {
+        const cancelled = /cancel|NS_BINDING_ABORTED/i.test(request.failure()?.errorText ?? "");
+        if (cancelled && new URL(request.url()).searchParams.has("_rsc")) cancelledRefreshes += 1;
+      });
       page.on("console", (message) => {
         if (!["error", "warning"].includes(message.type())) return;
         if (webgl && FIREFOX_TEXTURE_NOTICE.test(message.text())) return;
@@ -38,7 +48,10 @@ export const test = base.extend<Options>({
         });
       }
       await use();
-      expect(problems).toEqual([]);
+      const real = problems.filter(
+        (text) => !CANCELLED_REFRESH.has(text) || cancelledRefreshes-- <= 0,
+      );
+      expect(real).toEqual([]);
     },
     { auto: true },
   ],
@@ -62,4 +75,17 @@ export async function expectAccessible(page: Page) {
   );
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
+}
+
+/** A cena só abre no primeiro gesto, e a página só o percebe depois de interativa. */
+export async function firstGesture(page: Page) {
+  // O React marca os elementos que assumiu. Os efeitos dele rodam logo em seguida.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("canvas");
+    return canvas !== null && Object.keys(canvas).some((key) => key.startsWith("__react"));
+  });
+  for (const x of [8, 16, 24, 32]) {
+    await page.waitForTimeout(100);
+    await page.mouse.move(x, 8);
+  }
 }

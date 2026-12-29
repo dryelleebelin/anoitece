@@ -129,6 +129,7 @@ export function Showroom({ catalog, initial, initialCart, page }: ShowroomProps)
         lit={lit}
         onClose={() => setBagOpen(false)}
         onQuantity={cart.setQuantity}
+        onPay={cart.pay}
         onRemove={cart.remove}
       />
     </div>

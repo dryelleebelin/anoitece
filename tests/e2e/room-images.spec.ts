@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, hasFastWebgl, test } from "./helpers";
+import { expect, firstGesture, hasFastWebgl, test } from "./helpers";
 
 const room = (page: Page) => page.getByRole("region", { name: "Sala" });
 
@@ -69,6 +69,9 @@ test.describe("com WebGL", () => {
   test.use({ webgl: true });
   test.describe.configure({ mode: "serial" });
 
+  // Para provar que nada foi baixado, só resta dar tempo para que fosse.
+  const DOWNLOAD_TIME = 1500;
+
   const openedScene = (page: Page) => {
     const scripts: Promise<string>[] = [];
     page.on("response", (response) => {
@@ -79,15 +82,27 @@ test.describe("com WebGL", () => {
     return async () => (await Promise.all(scripts)).some((text) => text.includes("WebGLRenderer"));
   };
 
+  test("a cena só é baixada quando a pessoa começa a usar a página", async ({ page }) => {
+    const downloaded = openedScene(page);
+    await page.goto("/");
+    test.skip(!(await hasFastWebgl(page)), "Navegador de teste sem aceleração de vídeo");
+    await page.waitForLoadState("networkidle");
+    expect(await downloaded()).toBe(false);
+    await firstGesture(page);
+    await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
+    expect(await downloaded()).toBe(true);
+  });
+
   test("economia de dados não baixa a cena", async ({ page }) => {
     await page.addInitScript(() =>
       Object.defineProperty(navigator, "connection", { value: { saveData: true } }),
     );
     const downloaded = openedScene(page);
     await page.goto("/");
+    await firstGesture(page);
     await page.getByRole("button", { name: "Acender" }).click();
     await expectLit(page, true);
-    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(DOWNLOAD_TIME);
     expect(await downloaded()).toBe(false);
   });
 
@@ -101,6 +116,7 @@ test.describe("com WebGL", () => {
       }, delay);
       await page.goto("/");
       test.skip(!(await hasFastWebgl(page)), "Navegador de teste sem aceleração de vídeo");
+      await firstGesture(page);
 
       const canvas = page.locator("canvas");
       await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
@@ -110,7 +126,8 @@ test.describe("com WebGL", () => {
 
       const downloaded = openedScene(page);
       await page.reload();
-      await page.waitForLoadState("networkidle");
+      await firstGesture(page);
+      await page.waitForTimeout(DOWNLOAD_TIME);
       // Na mesma visita, não baixa a cena de novo.
       expect(await downloaded()).toBe(false);
     });
@@ -119,6 +136,7 @@ test.describe("com WebGL", () => {
   test("perder o WebGL no meio do uso mantém a sala funcionando", async ({ page }) => {
     await page.goto("/");
     test.skip(!(await hasFastWebgl(page)), "Navegador de teste sem aceleração de vídeo");
+    await firstGesture(page);
     const canvas = page.locator("canvas");
     await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
     await canvas.dispatchEvent("webglcontextlost");

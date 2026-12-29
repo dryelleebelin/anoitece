@@ -13,8 +13,10 @@ import {
   Scene,
   Vector3,
   WebGLRenderer,
+  type WebGLRenderTarget,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { CONTEXT_ATTRIBUTES } from "./context";
 import {
   CAMERA_HEIGHT,
   FIELD_OF_VIEW,
@@ -43,6 +45,10 @@ export type LampSceneOptions = {
   /** Para gerar as imagens prontas: sem animação e com a peça em um lugar fixo. */
   capture?: { lampX: number };
   reducedMotion?: boolean;
+  /** Contexto já criado neste canvas. Criar outro custa caro em celular. */
+  context?: WebGL2RenderingContext;
+  /** Mostra erros de shader no console. A checagem trava a página, então só os testes ligam. */
+  checkShaders?: boolean;
   onTap?: () => void;
   /** Ponto da peça para onde a dica deve apontar, em pixels. */
   onAnchorMove?: (point: HintAnchor) => void;
@@ -69,6 +75,9 @@ export type LampScene = {
 
 const MAX_PIXEL_RATIO = 1.75;
 const ENTRY_ANGLE = -1.1;
+
+/** Devolve a vez à página entre duas partes pesadas, para ela continuar respondendo. */
+const nextTask = () => new Promise((resolve) => setTimeout(resolve));
 
 function createRoom(scene: Scene, materials: ReturnType<typeof createMaterials>) {
   const wall = new Mesh(new PlaneGeometry(60, 40), materials.wall);
@@ -112,7 +121,8 @@ export function createLampScene(
   const { capture, reducedMotion = false } = options;
   const instant = reducedMotion || capture !== undefined;
 
-  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  const renderer = new WebGLRenderer({ canvas, context: options.context, ...CONTEXT_ATTRIBUTES });
+  renderer.debug.checkShaderErrors = options.checkShaders ?? false;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -122,17 +132,7 @@ export function createLampScene(
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 200);
   const lookAt = new Vector3();
 
-  const pmrem = new PMREMGenerator(renderer);
-  const studio = new RoomEnvironment();
-  // A partir da r183 o cenário vem deslocado, o que muda os reflexos da cerâmica.
-  studio.position.y = 0;
-  const environment = pmrem.fromScene(studio, 0.04);
-  studio.traverse((part) => {
-    if (part instanceof InstancedMesh) part.dispose();
-  });
-  studio.dispose();
-  pmrem.dispose();
-  scene.environment = environment.texture;
+  let environment: WebGLRenderTarget | null = null;
 
   const materials = createMaterials();
   const room = createRoom(scene, materials);
@@ -238,6 +238,21 @@ export function createLampScene(
     lamp?.castFrom(next);
   }
 
+  /** O estúdio que aparece refletido na cerâmica. */
+  function createEnvironment() {
+    const pmrem = new PMREMGenerator(renderer);
+    const studio = new RoomEnvironment();
+    // A partir da r183 o cenário vem deslocado, o que muda os reflexos da cerâmica.
+    studio.position.y = 0;
+    environment = pmrem.fromScene(studio, 0.04);
+    studio.traverse((part) => {
+      if (part instanceof InstancedMesh) part.dispose();
+    });
+    studio.dispose();
+    pmrem.dispose();
+    scene.environment = environment.texture;
+  }
+
   /**
    * Trocar a luz que projeta sombra troca o shader de todos os materiais. Compilar
    * as duas variantes antes de aparecer evita uma travada no primeiro acender.
@@ -245,6 +260,11 @@ export function createLampScene(
   async function warmUp() {
     const current = shadowsFor(litAmount).caster;
     const other = current === "sun" ? "bulb" : "sun";
+    await nextTask();
+    if (disposed) return;
+    createEnvironment();
+    await nextTask();
+    if (disposed) return;
     applyLighting();
     // Sem a extensão não dá para esperar sem bloquear, e o Three.js avisa no console.
     const parallel = renderer.getContext().getExtension("KHR_parallel_shader_compile") !== null;
@@ -252,7 +272,7 @@ export function createLampScene(
     for (const next of [other, current] as const) {
       setCaster(next);
       if (parallel) await renderer.compileAsync(scene, camera);
-      else await new Promise((resolve) => setTimeout(resolve));
+      await nextTask();
       if (disposed) return;
       setCaster(next);
       renderer.render(scene, camera);
@@ -410,7 +430,7 @@ export function createLampScene(
       room.bulb.dispose();
       room.fill.dispose();
       materials.dispose();
-      environment.dispose();
+      environment?.dispose();
       // O React pode recriar a cena no mesmo canvas, que guarda o estado do WebGL.
       renderer.resetState();
       renderer.dispose();

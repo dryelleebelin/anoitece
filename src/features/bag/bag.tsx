@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { type CartLine, MAX_LINES, MAX_QUANTITY, summarize } from "@/domain/cart/cart";
 import { formatPrice, formatTotal } from "@/domain/money/format";
 import { LampPhoto } from "@/features/lamp-photo/lamp-photo";
+import type { CheckoutResult } from "@/server/payments/checkout";
 import action from "@/styles/action.module.css";
 import styles from "./bag.module.css";
 import { Payment } from "./payment";
@@ -26,9 +27,10 @@ type BagProps = {
   onClose: () => void;
   onQuantity: (id: string, quantity: number) => void;
   onRemove: (id: string) => void;
+  onPay: () => Promise<CheckoutResult | null>;
 };
 
-export function Bag({ open, lines, problem, lit, onClose, onQuantity, onRemove }: BagProps) {
+export function Bag({ open, lines, problem, lit, onClose, onQuantity, onRemove, onPay }: BagProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const { count, totalCents } = summarize(lines);
@@ -90,7 +92,7 @@ export function Bag({ open, lines, problem, lit, onClose, onQuantity, onRemove }
               <span>Total</span>
               <strong>{formatTotal(totalCents)}</strong>
             </p>
-            {count > 0 && <Payment />}
+            {count > 0 && <Payment onPay={onPay} />}
           </>
         )}
 

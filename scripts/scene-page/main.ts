@@ -22,7 +22,7 @@ declare global {
 window.openScene = (state, options) => {
   const canvas = document.querySelector("canvas");
   if (!canvas) throw new Error("Canvas ausente");
-  return createLampScene(canvas, state, options);
+  return createLampScene(canvas, state, { checkShaders: true, ...options });
 };
 
 let captured: LampScene | undefined;

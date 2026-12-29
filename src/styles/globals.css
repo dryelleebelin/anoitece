@@ -16,6 +16,9 @@
 :root,
 [data-lit] {
   --night: color-mix(in srgb, var(--ink) 88%, var(--wall));
+  /* Penumbra atrás dos textos: com luz fria, a sala clareia demais para o texto claro. */
+  --dusk: color-mix(in srgb, var(--night) 56%, transparent);
+  --dusk-half: color-mix(in srgb, var(--night) 24%, transparent);
 }
 
 @supports (color: oklch(from red l c h)) {
@@ -122,7 +125,8 @@ svg {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    /* Com uma duração mínima, cada nível animaria a cor herdada do anterior, em cascata. */
+    transition: none !important;
+    animation: none !important;
   }
 }

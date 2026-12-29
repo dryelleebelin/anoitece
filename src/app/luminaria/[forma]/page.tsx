@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { parseCombination } from "@/domain/combination/combination";
-import { productDescription, productTitle } from "@/features/product/metadata";
+import { productDescription, productTitle, shareMetadata } from "@/features/product/metadata";
 import { Showroom } from "@/features/showroom/showroom";
 import { loadVisitorCart } from "@/server/cart/session";
-import { getCatalog } from "@/server/catalog/catalog";
+import { findCombination, getCatalog } from "@/server/catalog/catalog";
 
 type Props = PageProps<"/luminaria/[forma]">;
 
@@ -15,17 +15,16 @@ async function findShape(params: Props["params"]) {
   return { catalog, shape };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { shape } = await findShape(params);
-  const title = productTitle(shape);
-  const description = productDescription(shape);
-  const url = `/luminaria/${shape.id}`;
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url },
-  };
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { catalog, shape } = await findShape(params);
+  const { glaze } = findCombination(catalog, await searchParams);
+  return shareMetadata({
+    title: productTitle(shape),
+    description: productDescription(shape),
+    url: `/luminaria/${shape.id}`,
+    shape,
+    glaze,
+  });
 }
 
 export default async function ProductPage({ params, searchParams }: Props) {

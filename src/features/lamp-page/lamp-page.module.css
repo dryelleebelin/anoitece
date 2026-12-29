@@ -1,0 +1,162 @@
+.house {
+  min-height: 100svh;
+  background: var(--wall);
+  color: var(--ink);
+  transition:
+    background 0.6s,
+    color 0.6s;
+}
+
+.house[data-lit="true"] {
+  background: var(--night);
+  color: var(--lit-text);
+}
+
+.page {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  min-height: 100svh;
+  padding: 0 var(--gutter) 40px;
+  overflow-x: clip;
+}
+
+/* A luminária fica parada à direita enquanto um resumo comprido rola ao lado. */
+.scene {
+  position: sticky;
+  top: 0;
+  grid-area: 1 / 1 / -1 / -1;
+  height: 100svh;
+  margin-inline: calc(-1 * var(--gutter));
+}
+
+/* A mesma penumbra da sala, do lado do texto. */
+.scene::after,
+.message::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.house[data-lit="true"] .scene::after,
+.house[data-lit="true"] .message::before {
+  opacity: 1;
+}
+
+.scene::after {
+  inset: 0;
+  background: linear-gradient(90deg, var(--dusk) 32%, var(--dusk-half) 48%, transparent 64%);
+}
+
+.message::before {
+  display: none;
+}
+
+.header,
+.message {
+  position: relative;
+  grid-column: 1;
+}
+
+.header {
+  grid-row: 1;
+  padding-block: 22px;
+}
+
+.header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 400 1.5625rem var(--font-display);
+}
+
+.message {
+  grid-row: 2;
+  max-width: min(46vw, 720px);
+  padding-top: 5vh;
+}
+
+.message h1 {
+  font-size: clamp(44px, 6.2vw, 104px);
+  line-height: 0.96;
+}
+
+.message p {
+  max-width: 34ch;
+  margin-top: 20px;
+  font-size: 1.125rem;
+  line-height: 1.42;
+}
+
+.problem {
+  padding-left: 14px;
+  border-left: 3px solid currentColor;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 26px;
+  min-height: 58px;
+  margin-top: 28px;
+}
+
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+  .page {
+    grid-template-rows: auto auto min(92vw, 56svh) auto;
+  }
+
+  .header {
+    padding-block: 12px;
+  }
+
+  .header {
+    z-index: 2;
+  }
+
+  .message {
+    z-index: 1;
+    max-width: none;
+    padding-top: 0;
+  }
+
+  .scene::after {
+    display: none;
+  }
+
+  .message::before {
+    display: block;
+    z-index: -1;
+    inset: -80px calc(-1 * var(--gutter)) -30px;
+    background: linear-gradient(
+      var(--dusk) calc(100% - 100px),
+      var(--dusk-half) calc(100% - 50px),
+      transparent
+    );
+  }
+
+  .message h1 {
+    font-size: clamp(40px, 13vw, 96px);
+  }
+
+  .message p {
+    margin-top: 10px;
+    font-size: 1rem;
+  }
+
+  .scene {
+    position: static;
+    display: grid;
+    grid-template-rows: 0 0 1fr;
+    grid-area: 3 / 1;
+    height: auto;
+    margin-inline: 0;
+  }
+
+  .actions {
+    margin-top: 18px;
+  }
+}
