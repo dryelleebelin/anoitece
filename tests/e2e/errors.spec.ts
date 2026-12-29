@@ -63,6 +63,12 @@ test("cada combinação compartilhada tem título, descrição e imagem próprio
   expect(file.headers()["content-type"]).toBe("image/jpeg");
 });
 
+test("quem pede o ícone pelo endereço antigo também recebe", async ({ request }) => {
+  const icon = await request.get("/favicon.ico");
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()["content-type"]).toContain("image/");
+});
+
 test("mapa do site lista a loja e cada peça", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const paths = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+(.*?)<\/loc>/g)].map(([, path]) => path);

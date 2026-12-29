@@ -18,7 +18,7 @@
     "test:coverage": "vitest run --project unidade --coverage",
     "test:e2e": "playwright test",
     "compare:light": "tsx scripts/compare-light.ts",
-    "images": "tsx scripts/images.ts && tsx scripts/share-images.ts",
+    "images": "tsx scripts/images.ts && tsx scripts/share-images.ts && tsx scripts/favicon.ts",
     "test:db": "vitest run --project banco",
     "db:generate": "drizzle-kit generate",
     "db:setup": "tsx --env-file-if-exists=.env.local scripts/db-setup.ts"
