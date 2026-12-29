@@ -1,8 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
-import { SIMULATOR } from "./tests/stripe/sessions";
+import { SHOP_URL, SIMULATOR } from "./tests/stripe/sessions";
 
-const port = 3100;
-const baseURL = `http://localhost:${port}`;
 const sceneURL = "http://127.0.0.1:3101/scripts/scene-page/index.html";
 // O Chromium completo, e não a versão reduzida, para o WebGL usar a placa de vídeo.
 const chromiumWithGpu = {
@@ -20,7 +18,7 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
-  use: { baseURL, locale: "pt-BR", trace: "retain-on-failure" },
+  use: { baseURL: SHOP_URL, locale: "pt-BR", trace: "retain-on-failure" },
   projects: [
     {
       name: "cena",
@@ -49,9 +47,10 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `npm run start -- --port ${port}`,
-      url: baseURL,
-      reuseExistingServer: !process.env.CI,
+      command: `npm run start -- --port ${new URL(SHOP_URL).port}`,
+      url: SHOP_URL,
+      // Uma loja já aberta pode estar ligada à Stripe, e não ao simulador.
+      reuseExistingServer: false,
       env: {
         STRIPE_SECRET_KEY: SIMULATOR.secretKey,
         STRIPE_WEBHOOK_SECRET: SIMULATOR.webhookSecret,
