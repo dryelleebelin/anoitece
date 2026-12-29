@@ -24,7 +24,7 @@ test("compra completa: da sala ao pedido pago, com a peça acesa", async ({ page
   await expect(bag(page).getByText("Esta loja é uma demonstração")).toBeVisible();
   await bag(page).getByRole("button", { name: "Pagar" }).click();
   await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
-  await expect(page.locator("#total")).toHaveText("148000");
+  await expect(page.locator("#total")).toHaveText("R$ 1.480,00");
 
   await finish(page, "Pagar");
   await page.waitForURL(/\/pedido\/[\w-]{32}$/);
@@ -67,6 +67,19 @@ test("cartão recusado: a pessoa tenta de novo e a compra segue", async ({ page 
   await expect(title(page, "Pedido pago")).toBeVisible();
 });
 
+test("o pagamento simulado diz o que é, cabe na tela e é acessível", async ({ page }) => {
+  await goToPayment(page);
+  await expect(title(page, "Pagamento simulado")).toBeVisible();
+  await expect(page.getByText("Nada é cobrado.")).toBeVisible();
+  await expect(page.getByText("Cogumelo, esmalte tomate")).toBeVisible();
+  await expectAccessible(page);
+  expect(await lowContrastTexts(page)).toEqual([]);
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
 test("voltar sem pagar permite continuar ou cancelar, e a sacola fica", async ({ page }) => {
   // Cada análise do axe leva segundos no WebKit, e aqui são várias.
   test.slow();
@@ -86,7 +99,7 @@ test("voltar sem pagar permite continuar ou cancelar, e a sacola fica", async ({
   await page.getByRole("link", { name: "Voltar para a loja" }).click();
   await expect(page.getByRole("button", { name: "Sacola 1" })).toBeVisible();
   await page.goto(paymentUrl);
-  await expect(page.getByText("Sessão encerrada")).toBeVisible();
+  await expect(title(page, "Pagamento encerrado")).toBeVisible();
 });
 
 test("voltar pelo navegador e pagar de novo abre outra cobrança com o mesmo total", async ({
@@ -98,7 +111,7 @@ test("voltar pelo navegador e pagar de novo abre outra cobrança com o mesmo tot
   await page.getByRole("button", { name: /^Sacola/ }).click();
   await bag(page).getByRole("button", { name: "Pagar" }).click();
   await page.waitForURL((url) => url.href.startsWith(SIMULATOR.url) && url.href !== first);
-  await expect(page.locator("#total")).toHaveText("129000");
+  await expect(page.locator("#total")).toHaveText("R$ 1.290,00");
 });
 
 test("se o pagamento não abre, a sacola avisa e continua como estava", async ({ page }) => {
@@ -194,7 +207,7 @@ test("pagar logo depois de mudar a quantidade cobra o que está na tela", async 
   await expect(bag(page).getByText("R$ 2.580,00", { exact: true })).toBeVisible();
   await bag(page).getByRole("button", { name: "Pagar" }).click();
   await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
-  await expect(page.locator("#total")).toHaveText("258000");
+  await expect(page.locator("#total")).toHaveText("R$ 2.580,00");
 });
 
 test("pagar antes de a primeira peça ser guardada não diz que a sacola está vazia", async ({
@@ -205,7 +218,7 @@ test("pagar antes de a primeira peça ser guardada não diz que a sacola está v
   await page.getByRole("button", { name: "Pôr na sacola" }).click();
   await bag(page).getByRole("button", { name: "Pagar" }).click();
   await page.waitForURL(`${SIMULATOR.url}/pagar/**`);
-  await expect(page.locator("#total")).toHaveText("129000");
+  await expect(page.locator("#total")).toHaveText("R$ 1.290,00");
 });
 
 test("se a última mudança falha, não abre o pagamento com outro valor", async ({ page }) => {
