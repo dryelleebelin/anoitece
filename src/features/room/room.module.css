@@ -7,6 +7,8 @@
   min-height: 620px;
   overflow: hidden;
   padding-inline: var(--gutter);
+  /* Contorno que mantém 3:1 quando a cor do controle é parecida com a da parede. */
+  --edge: 0 0 0 1px color-mix(in srgb, currentColor 74%, transparent);
 }
 
 .canvas {
@@ -195,6 +197,7 @@
   height: 100%;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 28%, #fff9, transparent 34%), var(--glaze);
+  box-shadow: var(--edge);
 }
 
 .toggle {
@@ -233,12 +236,14 @@
   height: 6px;
   border-radius: 9px;
   background: linear-gradient(90deg, #ff9a3c, #ffe2b8, #dfeaff);
+  box-shadow: var(--edge);
 }
 
 .temperature input::-moz-range-track {
   height: 6px;
   border-radius: 9px;
   background: linear-gradient(90deg, #ff9a3c, #ffe2b8, #dfeaff);
+  box-shadow: var(--edge);
 }
 
 .temperature input::-webkit-slider-thumb {
