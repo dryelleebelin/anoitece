@@ -11,9 +11,8 @@ const FIREFOX_FONT_NOTICE = /\.woff2” preloaded with link preload was not used
 // O Playwright mede a página antes de ela terminar de carregar, e o Firefox reclama dele.
 const FIREFOX_PLAYWRIGHT_NOTICE = /Layout was forced before .*debugger eval code/;
 
-/** O mesmo aviso no Safari e no Firefox, que não mostra o texto do erro ao Playwright. */
-const CANCELLED_REFRESH =
-  /^(Failed to fetch RSC payload for .*)?TypeError: Load failed$|^JSHandle@object$/;
+// Sem placa de vídeo, o Firefox avisa quando `hasFastWebgl` pergunta por ela.
+const FIREFOX_PROBE_NOTICE = /Failed to create WebGL context: [^]*debugger eval code/;
 
 type Options = {
   /** Os testes de interface rodam sem WebGL, que a loja precisa suportar. */
@@ -27,16 +26,10 @@ export const test = base.extend<Options>({
   cleanConsole: [
     async ({ page, webgl }, use) => {
       const problems: string[] = [];
-      // Ao sair para o pagamento, o Safari e o Firefox cancelam a atualização que o Next.js
-      // pede depois de gravar o cookie da sacola, e ele anota. Cada cancelamento perdoa um aviso.
-      let cancelledRefreshes = 0;
-      page.on("requestfailed", (request) => {
-        const cancelled = /cancel|NS_BINDING_ABORTED/i.test(request.failure()?.errorText ?? "");
-        if (cancelled && new URL(request.url()).searchParams.has("_rsc")) cancelledRefreshes += 1;
-      });
       page.on("console", (message) => {
         if (!["error", "warning"].includes(message.type())) return;
         if (webgl && FIREFOX_TEXTURE_NOTICE.test(message.text())) return;
+        if (webgl && FIREFOX_PROBE_NOTICE.test(message.text())) return;
         if (FIREFOX_FONT_NOTICE.test(message.text())) return;
         if (FIREFOX_PLAYWRIGHT_NOTICE.test(message.text())) return;
         problems.push(message.text());
@@ -53,16 +46,24 @@ export const test = base.extend<Options>({
         });
       }
       await use();
-      const real = problems.filter(
-        (text) => !CANCELLED_REFRESH.test(text) || cancelledRefreshes-- <= 0,
-      );
-      expect(real).toEqual([]);
+      expect(problems).toEqual([]);
     },
     { auto: true },
   ],
 });
 
 export { expect };
+
+/**
+ * Navegador de teste desenha devagar, e a loja trocaria a cena por imagens. Onde interessa o
+ * comportamento do 3D, os quadros chegam com 16 ms entre si.
+ */
+export const steadyFrames = (page: Page) =>
+  page.addInitScript(() => {
+    const original = window.requestAnimationFrame.bind(window);
+    let time = 0;
+    window.requestAnimationFrame = (callback) => original(() => callback((time += 16)));
+  });
 
 /** O CI não tem placa de vídeo, e lá a loja usa as imagens prontas, como deve. */
 export const hasFastWebgl = (page: Page) =>

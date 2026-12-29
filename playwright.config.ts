@@ -24,7 +24,8 @@ export default defineConfig({
       name: "cena",
       testDir: "tests/scene",
       // Sem placa de vídeo, como no CI, o WebGL roda por software e demora mais.
-      timeout: 90_000,
+      timeout: 180_000,
+      workers: process.env.CI ? 1 : undefined,
       use: {
         ...devices["Desktop Chrome"],
         ...chromiumWithGpu,

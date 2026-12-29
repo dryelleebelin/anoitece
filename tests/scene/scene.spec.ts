@@ -15,10 +15,14 @@ const manteiga = { body: "#f4c64e", wall: "#bda6d6" };
 const anil = { body: "#22409c", wall: "#efc53f" };
 let problems: string[];
 
+// Sem placa de vídeo, o Chromium copia cada quadro para a tela e reclama da própria cópia.
+const SOFTWARE_COPY_NOTICE = /GPU stall due to ReadPixels/;
+
 test.beforeEach(async ({ page }) => {
   problems = [];
   page.on("console", (message) => {
-    if (["error", "warning"].includes(message.type())) problems.push(message.text());
+    if (!["error", "warning"].includes(message.type())) return;
+    if (!SOFTWARE_COPY_NOTICE.test(message.text())) problems.push(message.text());
   });
   page.on("pageerror", (error) => problems.push(error.message));
 
@@ -70,11 +74,15 @@ async function settle(page: Page): Promise<Counters> {
   let before = await counters(page);
   await expect(async () => {
     await page.waitForTimeout(250);
+    // Quadros lentos passam de 250 ms: sem contá-los, a cena pareceria parada entre dois.
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+    });
     const now = await counters(page);
     const still = now.draws > 0 && now.draws === before.draws;
     before = now;
     expect(still).toBe(true);
-  }).toPass({ timeout: 15_000 });
+  }).toPass({ timeout: 60_000 });
   return before;
 }
 

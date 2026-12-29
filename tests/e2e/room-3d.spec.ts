@@ -1,19 +1,14 @@
-import { expect, firstGesture, hasFastWebgl, test } from "./helpers";
+import { expect, firstGesture, hasFastWebgl, steadyFrames, test } from "./helpers";
 
 test.use({ webgl: true });
 // Cada teste abre uma cena de verdade: em paralelo, disputariam a placa de vídeo.
 test.describe.configure({ mode: "serial" });
 
-// Navegador de teste desenha devagar, e a loja trocaria a cena por imagens. Aqui
-// interessa o comportamento do 3D, então os quadros chegam com 16 ms entre si.
 // A troca por lentidão é testada em room-images.spec.ts.
-test.beforeEach(({ page }) =>
-  page.addInitScript(() => {
-    const original = window.requestAnimationFrame.bind(window);
-    let time = 0;
-    window.requestAnimationFrame = (callback) => original(() => callback((time += 16)));
-  }),
-);
+test.beforeEach(async ({ page }) => {
+  test.slow(Boolean(process.env.CI), "Sem placa de vídeo, cada quadro demora");
+  await steadyFrames(page);
+});
 
 test("a cena aparece, acende ao toque e troca de peça", async ({ page }) => {
   await page.goto("/");

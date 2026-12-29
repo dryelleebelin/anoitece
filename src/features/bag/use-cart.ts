@@ -1,4 +1,4 @@
-import { startTransition, useOptimistic, useRef, useState } from "react";
+import { startTransition, useEffect, useEffectEvent, useOptimistic, useRef, useState } from "react";
 import { applyChange, type CartChange, type CartLine } from "@/domain/cart/cart";
 import {
   addToCart,
@@ -14,6 +14,9 @@ export type CartProblem = NonNullable<CartResponse["error"]> | "offline";
 const PROVISIONAL = "nova-";
 
 export const isProvisional = ({ id }: CartLine) => id.startsWith(PROVISIONAL);
+
+/** Quem volta pelo navegador recebe a página guardada, com a sacola de quando ela abriu. */
+let leftBefore = false;
 
 /**
  * A mudança aparece na hora e, se o servidor recusar ou não responder, a tela
@@ -51,6 +54,14 @@ export function useCart(initial: CartLine[]) {
         startTransition(() => setProblem("offline"));
       }
     });
+
+  const onReturn = useEffectEvent(() => run(readCart));
+  useEffect(() => {
+    if (leftBefore) onReturn();
+    return () => {
+      leftBefore = true;
+    };
+  }, []);
 
   return {
     lines,
