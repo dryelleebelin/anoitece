@@ -8,6 +8,9 @@ const FIREFOX_TEXTURE_NOTICE =
 // O Next.js repõe as tags de pré-carga quando o endereço muda. As fontes já estão em uso.
 const FIREFOX_FONT_NOTICE = /\.woff2” preloaded with link preload was not used/;
 
+/** O mesmo aviso no Safari e no Firefox, que não mostra o texto do erro ao Playwright. */
+const CANCELLED_REFRESH = new Set(["TypeError: Load failed", "JSHandle@object"]);
+
 type Options = {
   /** Os testes de interface rodam sem WebGL, que a loja precisa suportar. */
   webgl: boolean;
@@ -20,11 +23,11 @@ export const test = base.extend<Options>({
   cleanConsole: [
     async ({ page, webgl }, use) => {
       const problems: string[] = [];
-      // Ao sair para o pagamento, o Safari cancela a atualização que o Next.js pede depois
-      // de gravar o cookie da sacola, e o Next.js anota. Cada cancelamento perdoa um aviso.
+      // Ao sair para o pagamento, o Safari e o Firefox cancelam a atualização que o Next.js
+      // pede depois de gravar o cookie da sacola, e ele anota. Cada cancelamento perdoa um aviso.
       let cancelledRefreshes = 0;
       page.on("requestfailed", (request) => {
-        const cancelled = /cancel/i.test(request.failure()?.errorText ?? "");
+        const cancelled = /cancel|NS_BINDING_ABORTED/i.test(request.failure()?.errorText ?? "");
         if (cancelled && new URL(request.url()).searchParams.has("_rsc")) cancelledRefreshes += 1;
       });
       page.on("console", (message) => {
@@ -46,7 +49,7 @@ export const test = base.extend<Options>({
       }
       await use();
       const real = problems.filter(
-        (text) => text !== "TypeError: Load failed" || cancelledRefreshes-- <= 0,
+        (text) => !CANCELLED_REFRESH.has(text) || cancelledRefreshes-- <= 0,
       );
       expect(real).toEqual([]);
     },
