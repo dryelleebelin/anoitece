@@ -103,6 +103,6 @@ export function closedPage(session: FakeSession, items: PayItem[]) {
     items,
     "Pagamento encerrado",
     `<p class="about">Este pagamento já foi concluído, cancelado ou expirou.</p>
-<a class="back" href="${escape(session.cancel_url ?? "/")}">Ver o pedido</a>`,
+${session.cancel_url ? `<a class="back" href="${escape(session.cancel_url)}">Ver o pedido</a>` : "<p>Volte à loja e abra a sacola para pagar de novo.</p>"}`,
   );
 }

@@ -66,6 +66,14 @@ describe("criação do pedido", () => {
     expect(await db.$count(orders)).toBe(1);
   });
 
+  it("uma cobrança aberta antes de o simulador reiniciar não prende a sacola", async () => {
+    const cartId = await cartWith(cogumelo);
+    const { order } = await checkout(cartId);
+    await db.update(orders).set({ stripeSessionId: "cs_test_de-outra-execucao" });
+    expect(await startCheckout(db, connect(), cartId, ORIGIN)).toHaveProperty("url");
+    expect(await statusOf(order.token)).toBe("expired");
+  });
+
   it("tentar de novo encerra a cobrança anterior antes de abrir outra", async () => {
     const cartId = await cartWith(cogumelo);
     const first = await checkout(cartId);

@@ -28,6 +28,24 @@ function itemsOf(form: URLSearchParams) {
   return items;
 }
 
+/**
+ * O simulador guarda tudo na memória, e a Stripe nunca esquece uma sessão. O que veio de
+ * uma execução anterior conta como expirado, para a loja abrir outra cobrança.
+ */
+const forgottenSession = (id: string): FakeSession => ({
+  id,
+  object: "checkout.session",
+  amount_total: null,
+  client_reference_id: null,
+  currency: "brl",
+  livemode: false,
+  payment_status: "unpaid",
+  status: "expired",
+  success_url: null,
+  cancel_url: null,
+  url: null,
+});
+
 export function startSimulator(port: number, webhookUrl?: string): Promise<Server> {
   const sessions = new Map<string, FakeSession>();
   const itemsBySession = new Map<string, PayItem[]>();
@@ -50,9 +68,8 @@ export function startSimulator(port: number, webhookUrl?: string): Promise<Serve
 
     const [, area, id = ""] = /^\/(pagar|confirmar)\/([\w-]+)$/.exec(pathname) ?? [];
     if (area) {
-      const session = sessions.get(id);
-      if (!session) return refuse("Sessão desconhecida", 404);
-      if (area === "confirmar") {
+      const session = sessions.get(id) ?? forgottenSession(id);
+      if (area === "confirmar" && session.status === "complete") {
         session.payment_status = "paid";
         await notify("checkout.session.async_payment_succeeded", session);
         return json(200, {});
@@ -106,8 +123,7 @@ export function startSimulator(port: number, webhookUrl?: string): Promise<Serve
       return json(200, session);
     }
 
-    const session = sessions.get(sessionId);
-    if (!session) return refuse("Sessão desconhecida", 404);
+    const session = sessions.get(sessionId) ?? forgottenSession(sessionId);
     if (action) {
       if (session.status !== "open") return refuse("Só dá para encerrar uma sessão aberta");
       Object.assign(session, { status: "expired", url: null });
