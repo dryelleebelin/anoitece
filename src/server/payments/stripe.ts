@@ -50,6 +50,13 @@ export function openSession(stripe: Stripe, order: Order, origin: string) {
           },
         },
       })),
+      // Fica junto do botão: é ali que a pessoa digita o cartão.
+      custom_text: {
+        submit: {
+          message:
+            "**Pagamento de teste: nada será cobrado.** Não use um cartão de verdade. Use o número 4242 4242 4242 4242.",
+        },
+      },
       expires_at: Math.floor(Date.now() / 1000) + SESSION_MINUTES * 60,
       // As duas voltas dão na mesma página, que pergunta à Stripe o que aconteceu.
       success_url: orderUrl,
